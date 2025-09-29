@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx shadcn@latest add:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm run dev:*)",
+      "Bash(curl:*)",
+      "Read(//mnt/c/Projects/egg_toeic/**)",
+      "Bash(firebase deploy:*)",
+      "Bash(firebase projects:list:*)",
+      "Bash(grep:*)",
+      "Bash(flutter analyze:*)",
+      "Bash(flutter:*)",
+      "Bash(npx tsc:*)",
+      "Bash(find:*)",
+      "Bash(/mnt/c/flutter/flutter/bin/flutter analyze --no-fatal-infos)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
