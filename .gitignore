@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+
+# .gitignore 파일에 추가
+echo "toeiceggadmin-firebase-adminsdk-fbsvc-84ade48ae5.json" >> .gitignore
+echo "*.json" >> .gitignore  # 모든 JSON 키 파일 제외
+echo ".env.local" >> .gitignore  # 환경 변수 파일도 제외
+
+git add .gitignore
+git commit -m "Add sensitive files to .gitignore"
