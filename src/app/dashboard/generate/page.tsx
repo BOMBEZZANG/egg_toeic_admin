@@ -4,9 +4,15 @@ import { useState } from 'react';
 import { GenerationForm } from '@/components/generation/generation-form';
 import { QuestionEditor } from '@/components/generation/question-editor';
 import { AutoEditResults } from '@/components/generation/auto-edit-results';
+import { Part6QuestionEditor } from '@/components/generation/part6-question-editor';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Sparkles, CheckCircle2, XCircle, AlertCircle, Clock, Download, Shield, Star, Edit3, Bot } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Sparkles, CheckCircle2, XCircle, AlertCircle, Clock, Download, Shield, Star, Edit3, Bot, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AutoEditorService, BatchAutoEditResult, AutoEditResult } from '@/lib/services/auto-editor-service';
 
@@ -32,6 +38,22 @@ export default function GeneratePage() {
   const [autoEditResults, setAutoEditResults] = useState<BatchAutoEditResult | null>(null);
   const [isAutoEditing, setIsAutoEditing] = useState(false);
   const [autoEditedQuestions, setAutoEditedQuestions] = useState<Set<number>>(new Set());
+
+  // Part 6 states
+  const [part6Mode, setPart6Mode] = useState<'template' | 'custom'>('template');
+  const [selectedPart6Template, setSelectedPart6Template] = useState<'exam-16' | 'practice-4'>('exam-16');
+  const [part6Config, setPart6Config] = useState({
+    mode: 'exam' as 'exam' | 'practice',
+    testNumber: '',
+    date: new Date().toISOString().split('T')[0]
+  });
+  const [isPart6Generating, setIsPart6Generating] = useState(false);
+  const [part6GeneratedData, setPart6GeneratedData] = useState<any>(null);
+  const [editingPart6Question, setEditingPart6Question] = useState<{
+    passageIndex: number;
+    questionIndex: number;
+  } | null>(null);
+  const [editedPart6Questions, setEditedPart6Questions] = useState<Set<string>>(new Set());
 
   const handleGenerate = async (data: any) => {
     setIsGenerating(true);
@@ -412,6 +434,158 @@ export default function GeneratePage() {
     }
   };
 
+  const handlePart6Generate = async () => {
+    setIsPart6Generating(true);
+    setPart6GeneratedData(null);
+
+    try {
+      const response = await fetch('/api/generate/part6', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: part6Config.mode,
+          testNumber: part6Config.testNumber ? parseInt(part6Config.testNumber) : undefined,
+          date: part6Config.date,
+          template: selectedPart6Template
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Generation failed');
+      }
+
+      const result = await response.json();
+      setPart6GeneratedData(result.data);
+
+      toast.success(`Successfully generated ${result.data.passages.length} passages with ${result.data.passages.reduce((sum: number, p: any) => sum + p.questions.length, 0)} questions`);
+    } catch (error) {
+      console.error('Part 6 generation error:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to generate Part 6 questions');
+    } finally {
+      setIsPart6Generating(false);
+    }
+  };
+
+  const handleSavePart6Questions = async () => {
+    if (!part6GeneratedData) {
+      toast.error('No Part 6 data to save');
+      return;
+    }
+
+    if (!part6GeneratedData.passages || part6GeneratedData.passages.length === 0) {
+      toast.error('No passages to save');
+      return;
+    }
+
+    try {
+      console.log('Saving Part 6 passages to Firebase:', {
+        passagesCount: part6GeneratedData.passages.length,
+        mode: part6Config.mode,
+        testNumber: part6Config.testNumber,
+        date: part6Config.date
+      });
+
+      const response = await fetch('/api/generate/part6', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          passages: part6GeneratedData.passages,
+          mode: part6Config.mode,
+          testNumber: part6Config.testNumber ? parseInt(part6Config.testNumber) : undefined,
+          date: part6Config.date,
+          metadata: part6GeneratedData.metadata
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to save passages');
+      }
+
+      const result = await response.json();
+      console.log('Save result:', result);
+
+      const totalQuestions = part6GeneratedData.passages.reduce((sum: number, p: any) => sum + p.questions.length, 0);
+      toast.success(`Successfully saved ${result.data.passages} passages with ${totalQuestions} questions to database. Check the Questions dashboard to view them.`);
+    } catch (error) {
+      console.error('Save Part 6 error:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to save Part 6 questions');
+    }
+  };
+
+  const handleDownloadPart6JSON = () => {
+    if (!part6GeneratedData) {
+      toast.error('No Part 6 data to download');
+      return;
+    }
+
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+    const templateName = selectedPart6Template === 'exam-16' ? 'exam-16-questions' : 'practice-4-questions';
+    const filename = `part6-${templateName}-${timestamp}.json`;
+
+    const totalQuestions = part6GeneratedData.passages.reduce((sum: number, p: any) => sum + p.questions.length, 0);
+
+    const exportData = {
+      metadata: {
+        exportedAt: new Date().toISOString(),
+        totalPassages: part6GeneratedData.passages.length,
+        totalQuestions: totalQuestions,
+        template: selectedPart6Template,
+        mode: part6Config.mode,
+        testNumber: part6Config.testNumber,
+        date: part6Config.date,
+        model: part6GeneratedData.metadata?.model,
+        generatedAt: part6GeneratedData.metadata?.generatedAt,
+        totalTokens: part6GeneratedData.metadata?.totalTokens
+      },
+      passages: part6GeneratedData.passages,
+      rawContent: part6GeneratedData.rawContent
+    };
+
+    const dataStr = JSON.stringify(exportData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast.success(`Downloaded ${part6GeneratedData.passages.length} passages with ${totalQuestions} questions as ${filename}`);
+  };
+
+  const handleEditPart6Question = (passageIndex: number, questionIndex: number) => {
+    setEditingPart6Question({ passageIndex, questionIndex });
+  };
+
+  const handleSavePart6EditedQuestion = (editedQuestion: any) => {
+    if (editingPart6Question === null) return;
+
+    const updatedData = { ...part6GeneratedData };
+    const { passageIndex, questionIndex } = editingPart6Question;
+
+    updatedData.passages[passageIndex].questions[questionIndex] = {
+      ...updatedData.passages[passageIndex].questions[questionIndex],
+      ...editedQuestion
+    };
+
+    setPart6GeneratedData(updatedData);
+
+    // Track edited questions
+    const questionKey = `${passageIndex}-${questionIndex}`;
+    setEditedPart6Questions(prev => new Set([...prev, questionKey]));
+
+    setEditingPart6Question(null);
+  };
+
+  const handleCancelPart6Edit = () => {
+    setEditingPart6Question(null);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -423,7 +597,14 @@ export default function GeneratePage() {
         </div>
       </div>
 
-      <GenerationForm onGenerate={handleGenerate} isLoading={isGenerating} />
+      <Tabs defaultValue="part5" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="part5">Part 5</TabsTrigger>
+          <TabsTrigger value="part6">Part 6</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="part5" className="space-y-6">
+          <GenerationForm onGenerate={handleGenerate} isLoading={isGenerating} />
 
       {isGenerating && generationProgress && (
         <Card>
@@ -701,7 +882,7 @@ export default function GeneratePage() {
         </>
       )}
 
-      {/* Question Editor Modal */}
+      {/* Part 5 Question Editor Modal */}
       {editingQuestionIndex !== null && (
         <QuestionEditor
           question={{
@@ -716,6 +897,348 @@ export default function GeneratePage() {
           isOpen={true}
         />
       )}
+
+      {/* Part 6 Question Editor Modal */}
+      {editingPart6Question !== null && part6GeneratedData && (
+        <Part6QuestionEditor
+          passage={part6GeneratedData.passages[editingPart6Question.passageIndex]}
+          questionIndex={editingPart6Question.questionIndex}
+          onSave={handleSavePart6EditedQuestion}
+          onCancel={handleCancelPart6Edit}
+          isOpen={true}
+        />
+      )}
+        </TabsContent>
+
+        <TabsContent value="part6" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Generation Mode</CardTitle>
+              <CardDescription>Choose how you want to generate Part 6 questions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RadioGroup value={part6Mode} onValueChange={(v) => setPart6Mode(v as 'template' | 'custom')}>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="template" id="part6-template" />
+                  <Label htmlFor="part6-template" className="cursor-pointer">
+                    Use Template (Recommended)
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="custom" id="part6-custom" />
+                  <Label htmlFor="part6-custom" className="cursor-pointer">
+                    Custom Configuration
+                  </Label>
+                </div>
+              </RadioGroup>
+            </CardContent>
+          </Card>
+
+          {part6Mode === 'template' ? (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-purple-500" />
+                    Select Template
+                  </CardTitle>
+                  <CardDescription>
+                    Choose a pre-configured Part 6 passage template
+                  </CardDescription>
+                </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4">
+                  <div
+                    className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                      selectedPart6Template === 'exam-16'
+                        ? 'border-purple-500 bg-purple-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                    onClick={() => {
+                      setSelectedPart6Template('exam-16');
+                      setPart6Config({ ...part6Config, mode: 'exam' });
+                    }}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          {selectedPart6Template === 'exam-16' && (
+                            <CheckCircle2 className="h-5 w-5 text-purple-500" />
+                          )}
+                          <h3 className="font-semibold">Exam 16 questions 1 Set (131-146)</h3>
+                        </div>
+                        <p className="text-sm text-gray-600 mb-3">
+                          Generate a complete Part 6 section with 4 passages (16 questions total)
+                        </p>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-gray-500">Structure:</p>
+                          <div className="text-xs text-gray-600">
+                            • 4 passages with 4 questions each (Q131-146)
+                          </div>
+                          <div className="text-xs text-gray-600">
+                            • Mix of grammar, vocabulary, and sentence insertion questions
+                          </div>
+                          <div className="text-xs text-gray-600">
+                            • Business emails, memos, articles, and announcements
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`p-4 border rounded-lg cursor-pointer transition-all ${
+                      selectedPart6Template === 'practice-4'
+                        ? 'border-purple-500 bg-purple-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                    onClick={() => {
+                      setSelectedPart6Template('practice-4');
+                      setPart6Config({ ...part6Config, mode: 'practice' });
+                    }}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          {selectedPart6Template === 'practice-4' && (
+                            <CheckCircle2 className="h-5 w-5 text-purple-500" />
+                          )}
+                          <h3 className="font-semibold">Practice 4 questions 1 Set (1-4)</h3>
+                        </div>
+                        <p className="text-sm text-gray-600 mb-3">
+                          Generate a single Part 6 passage for practice (4 questions)
+                        </p>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-gray-500">Structure:</p>
+                          <div className="text-xs text-gray-600">
+                            • 1 passage with 4 questions (Q1-4)
+                          </div>
+                          <div className="text-xs text-gray-600">
+                            • Mix of grammar, vocabulary, and sentence insertion questions
+                          </div>
+                          <div className="text-xs text-gray-600">
+                            • Contemporary business topic
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-4 border-t">
+                  <div>
+                    <Label htmlFor="part6-template-mode">Question Mode</Label>
+                    <Select
+                      value={part6Config.mode}
+                      onValueChange={(v) => setPart6Config({ ...part6Config, mode: v as 'practice' | 'exam' })}
+                    >
+                      <SelectTrigger id="part6-template-mode">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="practice">Practice Mode</SelectItem>
+                        <SelectItem value="exam">Exam Mode</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {part6Config.mode === 'practice' ? (
+                    <div>
+                      <Label htmlFor="part6-template-date">Practice Date</Label>
+                      <Input
+                        id="part6-template-date"
+                        type="date"
+                        value={part6Config.date}
+                        onChange={(e) => setPart6Config({ ...part6Config, date: e.target.value })}
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <Label htmlFor="part6-template-test">Test Number</Label>
+                      <Input
+                        id="part6-template-test"
+                        type="number"
+                        placeholder="Enter test number"
+                        value={part6Config.testNumber}
+                        onChange={(e) => setPart6Config({ ...part6Config, testNumber: e.target.value })}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex justify-end pt-4">
+                  <Button
+                    size="lg"
+                    onClick={handlePart6Generate}
+                    disabled={isPart6Generating}
+                  >
+                    {isPart6Generating ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Generate Part 6 Passages
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+              {/* Part 6 Generation Results */}
+              {part6GeneratedData && (
+              <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                  Generated Part 6 Passages
+                </CardTitle>
+                <CardDescription>
+                  Review the generated passages and questions
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-5 w-5 text-purple-500" />
+                      <span className="font-medium">
+                        {part6GeneratedData.passages.length} passages with {part6GeneratedData.passages.reduce((sum: number, p: any) => sum + p.questions.length, 0)} questions generated successfully
+                      </span>
+                      {editedPart6Questions.size > 0 && (
+                        <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
+                          {editedPart6Questions.size} edited
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" onClick={handleDownloadPart6JSON}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Download JSON
+                      </Button>
+                      <Button onClick={handleSavePart6Questions}>
+                        Save to Database
+                      </Button>
+                    </div>
+                  </div>
+
+                  {part6GeneratedData.passages.map((passage: any, idx: number) => (
+                    <div key={idx} className="border rounded-lg p-4 bg-gray-50">
+                      <div className="mb-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="font-semibold text-lg">
+                            Passage {passage.passageNumber}: Questions {passage.questionRange}
+                          </h3>
+                          <span className="text-sm text-gray-500">{passage.documentType}</span>
+                        </div>
+                        <p className="text-sm font-medium text-gray-700 mb-2">{passage.title}</p>
+                        <div className="text-sm text-gray-600 bg-white p-3 rounded border">
+                          {passage.passageText}
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        {passage.questions.map((q: any, qIdx: number) => {
+                          const questionKey = `${idx}-${qIdx}`;
+                          const isEdited = editedPart6Questions.has(questionKey);
+
+                          return (
+                            <div key={qIdx} className={`bg-white p-3 rounded border ${isEdited ? 'border-blue-300 bg-blue-50' : ''}`}>
+                              <div className="flex items-start justify-between mb-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium text-sm">
+                                    Q{q.questionNumber}: {q.questionText}
+                                  </span>
+                                  {isEdited && (
+                                    <span className="text-xs bg-blue-600 text-white px-2 py-1 rounded">
+                                      Edited
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className={`text-xs px-2 py-1 rounded ${
+                                    q.questionType === 'sentence-insertion' ? 'bg-purple-100 text-purple-700' :
+                                    q.questionType === 'vocabulary' ? 'bg-blue-100 text-blue-700' :
+                                    'bg-green-100 text-green-700'
+                                  }`}>
+                                    {q.questionType}
+                                  </span>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => handleEditPart6Question(idx, qIdx)}
+                                    className="text-xs h-7"
+                                  >
+                                    <Edit3 className="h-3 w-3 mr-1" />
+                                    Edit
+                                  </Button>
+                                </div>
+                              </div>
+                            <div className="space-y-1 mb-2">
+                              {q.options.map((option: string, optIdx: number) => (
+                                <div
+                                  key={optIdx}
+                                  className={`text-sm ${
+                                    optIdx === q.correctAnswerIndex
+                                      ? 'text-green-600 font-medium'
+                                      : 'text-gray-600'
+                                  }`}
+                                >
+                                  {String.fromCharCode(65 + optIdx)}. {option}
+                                </div>
+                              ))}
+                            </div>
+                              <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
+                                <strong>Explanation:</strong> {q.explanation}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+              </Card>
+              )}
+            </>
+          ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-500" />
+                Part 6 Custom Generation
+              </CardTitle>
+                <CardDescription>
+                  Configure your Part 6 passage generation settings
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="p-8 text-center border-2 border-dashed rounded-lg bg-gray-50">
+                    <Sparkles className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">
+                      Custom Configuration Coming Soon
+                    </h3>
+                    <p className="text-gray-600 mb-4">
+                      Configure your Part 6 passage generation settings here. Part 6 questions include reading passages with multiple blanks to test grammar and comprehension in context.
+                    </p>
+                    <div className="max-w-md mx-auto text-left space-y-2 text-sm text-gray-500">
+                      <p>• Generate passages with 4 questions each</p>
+                      <p>• Mix of grammar, vocabulary, and sentence insertion questions</p>
+                      <p>• Authentic business and general topics</p>
+                      <p>• Configurable difficulty levels</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
