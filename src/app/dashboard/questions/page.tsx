@@ -36,11 +36,12 @@ import { Textarea } from '@/components/ui/textarea';
 interface Question {
   id: string;
   mode: 'exam' | 'practice';
+  part?: 'part5' | 'part6';
   questionText: string;
   options: string[];
   correctAnswerIndex: number;
   difficultyLevel: 1 | 2 | 3;
-  questionType: 'grammar' | 'vocabulary';
+  questionType: 'grammar' | 'vocabulary' | 'sentence-insertion';
   grammarPoint?: string;
   explanation: string;
   tags: string[];
@@ -50,6 +51,13 @@ interface Question {
   updatedAt: Date;
   testNumber?: number;
   date?: string;
+  // Part 6 specific fields
+  passageId?: string;
+  passageNumber?: number;
+  passageText?: string;
+  passageTitle?: string;
+  documentType?: string;
+  questionNumber?: number;
 }
 
 export default function QuestionsPage() {
@@ -60,6 +68,7 @@ export default function QuestionsPage() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterLevel, setFilterLevel] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
+  const [filterPart, setFilterPart] = useState<string>('all');
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [copyText, setCopyText] = useState('');
   const [copyTitle, setCopyTitle] = useState('');
@@ -97,8 +106,9 @@ export default function QuestionsPage() {
     const matchesStatus = filterStatus === 'all' || question.status === filterStatus;
     const matchesLevel = filterLevel === 'all' || question.difficultyLevel.toString() === filterLevel;
     const matchesType = filterType === 'all' || question.questionType === filterType;
+    const matchesPart = filterPart === 'all' || question.part === filterPart;
 
-    return matchesSearch && matchesMode && matchesStatus && matchesLevel && matchesType;
+    return matchesSearch && matchesMode && matchesStatus && matchesLevel && matchesType && matchesPart;
   });
 
   const getStatusIcon = (status: string) => {
@@ -296,7 +306,7 @@ export default function QuestionsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-6">
+          <div className="grid gap-4 md:grid-cols-7">
             <div>
               <label className="text-sm font-medium">Search</label>
               <div className="relative">
@@ -308,6 +318,19 @@ export default function QuestionsPage() {
                   className="pl-9"
                 />
               </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Part</label>
+              <Select value={filterPart} onValueChange={setFilterPart}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Parts</SelectItem>
+                  <SelectItem value="part5">Part 5</SelectItem>
+                  <SelectItem value="part6">Part 6</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div>
               <label className="text-sm font-medium">Mode</label>
@@ -332,6 +355,7 @@ export default function QuestionsPage() {
                   <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="vocabulary">Vocabulary</SelectItem>
                   <SelectItem value="grammar">Grammar</SelectItem>
+                  <SelectItem value="sentence-insertion">Sentence Insertion</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -484,6 +508,11 @@ export default function QuestionsPage() {
                         <Badge variant="secondary" className={getStatusColor(question.status)}>
                           {question.status}
                         </Badge>
+                        {question.part && (
+                          <Badge variant="default" className="bg-purple-500">
+                            {question.part.toUpperCase()}
+                          </Badge>
+                        )}
                         <Badge variant="outline">
                           Level {question.difficultyLevel}
                         </Badge>
@@ -493,12 +522,19 @@ export default function QuestionsPage() {
                         <Badge variant="outline">
                           {question.mode}
                         </Badge>
+                        {question.documentType && (
+                          <Badge variant="outline" className="bg-blue-50">
+                            {question.documentType}
+                          </Badge>
+                        )}
                       </div>
                       <CardTitle className="text-base font-medium">
+                        {question.questionNumber && `Q${question.questionNumber}: `}
                         {question.questionText}
                       </CardTitle>
                       <CardDescription className="mt-1">
                         ID: {question.id}
+                        {question.passageNumber && ` | Passage ${question.passageNumber}`}
                       </CardDescription>
                     </div>
                   </div>
@@ -519,6 +555,26 @@ export default function QuestionsPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
+                  {/* Part 6 Passage Display */}
+                  {question.part === 'part6' && question.passageText && (
+                    <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-sm font-semibold text-gray-700">
+                          📄 Passage {question.passageNumber}
+                          {question.passageTitle && `: ${question.passageTitle}`}
+                        </h4>
+                        {question.documentType && (
+                          <Badge variant="outline" className="text-xs">
+                            {question.documentType}
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-600 whitespace-pre-wrap">
+                        {question.passageText}
+                      </p>
+                    </div>
+                  )}
+
                   <div>
                     <h4 className="text-sm font-medium mb-2">Options:</h4>
                     <div className="grid gap-1">

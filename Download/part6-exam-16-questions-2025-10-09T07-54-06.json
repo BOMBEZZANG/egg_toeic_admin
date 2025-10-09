@@ -1,0 +1,364 @@
+{
+  "metadata": {
+    "exportedAt": "2025-10-09T07:54:06.847Z",
+    "totalPassages": 4,
+    "totalQuestions": 12,
+    "template": "exam-16",
+    "mode": "exam",
+    "testNumber": "1",
+    "date": "2025-10-09",
+    "model": "ft:gpt-4.1-2025-04-14:personal:egg-toeic-part6-v2:COINB2Yx",
+    "generatedAt": "2025-10-09T07:53:11.756Z",
+    "totalTokens": 0
+  },
+  "passages": [
+    {
+      "passageId": "EXAM_2025_10_09_P6_PASSAGE_1",
+      "passageNumber": 1,
+      "questionRange": "131-134",
+      "documentType": "MEMO",
+      "title": "Annual General Meeting",
+      "passageText": "To: All employees From: Ralph Donato Date: March 10 Subject: Annual General Meeting This is to remind you that the annual general meeting will be held on March 16. The meeting will start at 9:00 A.M. in the conference room. All company employees must attend. Mr. Donato ___131___ the company's business plans for the upcoming year. Afterward, there will be a Q & A session. If you have any questions or comments, now is your chance to make your voice ___132___. The event should be finished by 11:00 A.M. Some snacks and drinks will be available during the break. ___133___, the board of directors will meet in the conference room after the session. ___134___, they are not expected to be finished before 2:00 P.M.",
+      "passageTranslation": "없음, 지시문에 따라 번역 미포함입니다.",
+      "questions": [
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_1_Q131",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_1",
+          "questionNumber": 131,
+          "questionType": "grammar",
+          "questionCategory": "미래 시제",
+          "questionText": "Mr. Donato ___131___ the company's business plans for the upcoming year.",
+          "options": [
+            "will present",
+            "to present",
+            "presented",
+            "have presented"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "will present",
+          "difficultyLevel": 2,
+          "explanation": "'will present', 미래 시제의 단순 예측",
+          "grammarPoint": "미래 시제",
+          "tags": [
+            "TOEIC",
+            "Part6",
+            "미래시제"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:52:08.371Z",
+          "updatedAt": "2025-10-09T07:52:08.371Z",
+          "version": 1
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_1_Q132",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_1",
+          "questionNumber": 132,
+          "questionType": "vocabulary",
+          "questionCategory": "사역동사 + 목적어 + 과거분사",
+          "questionText": "now is your chance to make your voice ___132___.",
+          "options": [
+            "heard",
+            "hearing",
+            "hear",
+            "hears"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "heard",
+          "difficultyLevel": 2,
+          "explanation": "'make 목적어 + 과거분사' 수동 의미",
+          "grammarPoint": "사역동사 + 목적어 + 과거분사",
+          "tags": [
+            "TOEIC",
+            "Part6",
+            "수동"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:52:08.372Z",
+          "updatedAt": "2025-10-09T07:52:08.372Z",
+          "version": 1
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_1_Q133",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_1",
+          "questionNumber": 133,
+          "questionType": "grammar",
+          "questionCategory": "접속부사",
+          "questionText": "Some snacks and drinks will be available during the break. ___133___, the board of directors will meet in the conference room after the session.",
+          "options": [
+            "Meanwhile",
+            "Additionally",
+            "However",
+            "Therefore"
+          ],
+          "correctAnswerIndex": 1,
+          "correctAnswer": "Additionally",
+          "difficultyLevel": 2,
+          "explanation": "'게다가' 추가 정보 연결",
+          "grammarPoint": "접속부사",
+          "tags": [
+            "TOEIC",
+            "Part6",
+            "접속부사"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:52:08.372Z",
+          "updatedAt": "2025-10-09T07:52:08.372Z",
+          "version": 1
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_1_Q134",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_1",
+          "questionNumber": 134,
+          "questionType": "grammar",
+          "questionCategory": "접속부사",
+          "questionText": "___134___, they are not expected to be finished before 2:00 P.M.",
+          "options": [
+            "Otherwise",
+            "Similarly",
+            "Consequently",
+            "In fact"
+          ],
+          "correctAnswerIndex": 3,
+          "correctAnswer": "In fact",
+          "difficultyLevel": 2,
+          "explanation": "'사실상' 정보 강조",
+          "grammarPoint": "접속부사",
+          "tags": [
+            "TOEIC",
+            "Part6",
+            "접속부사"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:52:08.372Z",
+          "updatedAt": "2025-10-09T07:52:08.372Z",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "passageId": "EXAM_2025_10_09_P6_PASSAGE_2",
+      "passageNumber": 2,
+      "questionRange": "135-138",
+      "documentType": "Letter",
+      "title": "Request for Hotel Booking",
+      "passageText": "Dear Mr. Jones: I am writing to confirm your booking at the Windy Shores Hotel. You are scheduled to stay from May 8th to May 13th. ___135___. We always try to accommodate our guests' requests, but as June is our most popular month, I am afraid that we are ___136___ to extend your stay. We are completely booked for the first two weeks of June, and there is already a waiting list. Please let me know if you would like to be put on it. ___137___, though, I am glad to tell you that we can offer you a complimentary upgrade to a suite, as you are a regular guest. This is ___138___ available for the duration of your stay. Sincerely, Lucinda Smith Reservations Manager",
+      "passageTranslation": "존스 씨께: 윈디 쇼어스 호텔 예약을 확인하기 위해 편지를 씁니다. 5월 8일부터 5월 13일까지 숙박이 예정되어 있습니다. ___135___. 우리는 항상 고객의 요청을 수용하려고 노력하지만, 6월은 가장 인기 있는 달이기 때문에 숙박 연장이 ___136___ 합니다. 6월 첫 2주는 완전히 예약이 끝났고, 이미 대기자 명단이 있습니다. 대기자 명단에 올리고 싶은지 알려주세요. ___137___, 정기 고객이시기에 스위트룸 무료 업그레이드를 제공해드릴 수 있게 되었음을 알려드려 기쁩니다. 이는 ___138___ 숙박 기간 동안만 가능합니다. 예약 관리자 루신다 스미스 드림",
+      "questions": []
+    },
+    {
+      "passageId": "EXAM_2025_10_09_P6_PASSAGE_3",
+      "passageNumber": 3,
+      "questionRange": "139-142",
+      "documentType": "email",
+      "title": "Parse Error",
+      "passageText": "Failed to parse generated content",
+      "questions": [
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_3_Q139",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_3",
+          "questionNumber": 139,
+          "questionType": "grammar",
+          "questionText": "Question 139 (Parse Error)",
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "A",
+          "difficultyLevel": 2,
+          "explanation": "Parse error occurred",
+          "grammarPoint": "General",
+          "tags": [
+            "parse-error"
+          ],
+          "status": "draft"
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_3_Q140",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_3",
+          "questionNumber": 140,
+          "questionType": "grammar",
+          "questionText": "Question 140 (Parse Error)",
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "A",
+          "difficultyLevel": 2,
+          "explanation": "Parse error occurred",
+          "grammarPoint": "General",
+          "tags": [
+            "parse-error"
+          ],
+          "status": "draft"
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_3_Q141",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_3",
+          "questionNumber": 141,
+          "questionType": "grammar",
+          "questionText": "Question 141 (Parse Error)",
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "A",
+          "difficultyLevel": 2,
+          "explanation": "Parse error occurred",
+          "grammarPoint": "General",
+          "tags": [
+            "parse-error"
+          ],
+          "status": "draft"
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_3_Q142",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_3",
+          "questionNumber": 142,
+          "questionType": "sentence-insertion",
+          "questionText": "Question 142 (Parse Error)",
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "A",
+          "difficultyLevel": 2,
+          "explanation": "Parse error occurred",
+          "grammarPoint": "General",
+          "tags": [
+            "parse-error"
+          ],
+          "status": "draft"
+        }
+      ]
+    },
+    {
+      "passageId": "EXAM_2025_10_09_P6_PASSAGE_4",
+      "passageNumber": 4,
+      "questionRange": "143-146",
+      "documentType": "ARTICLE",
+      "title": "Prestige Apparel's Summer Sale",
+      "passageText": "Prestige Apparel is pleased to announce that we will be holding a summer sale next week. This is a great opportunity for customers to buy clothes at ___143___ rates. From June 2 to 8, all summer clothes will be 30 percent off their regular price. The sale will include everything from men's suits to women's ___144___. Unfortunately, the ___145___ is not applicable to accessories such as shoes, hats, and jewelry. Furthermore, the sale will only be offered at locations in New Jersey and Connecticut. The sale is ___146___ to all customers in those areas. We hope to see you there!",
+      "passageTranslation": "프레스티지 어패럴은 다음 주 여름 세일을 개최하게 되어 기쁩니다. 고객이 저렴한 가격에 옷을 구매할 수 있는 좋은 기회입니다. 6월 2일부터 8일까지 모든 여름 옷이 정가에서 30% 할인됩니다. 세일에는 남성 정장부터 여성 ___144___까지 모든 것이 포함됩니다. 불행하게도, ___145___은 신발, 모자, 보석과 같은 액세서리에는 적용되지 않습니다. 또한 세일은 뉴저지와 코네티컷 지점에서만 제공됩니다. 세일은 해당 지역의 모든 고객에게 ___146___합니다. 여러분을 그곳에서 만나길 바랍니다!\" (이하 번역 생략 가능)",
+      "questions": [
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_4_Q143",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_4",
+          "questionNumber": 143,
+          "questionType": "vocabulary",
+          "questionCategory": "형용사 어휘",
+          "questionText": "This is a great opportunity for customers to buy clothes at ___143___ rates.",
+          "options": [
+            "reduced",
+            "accumulated",
+            "converted",
+            "mirrored"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "reduced",
+          "difficultyLevel": 2,
+          "explanation": "'할인된' 가격을 의미하는 'reduced'가 적절",
+          "grammarPoint": "형용사 어휘",
+          "tags": [
+            "세일",
+            "가격"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:53:11.755Z",
+          "updatedAt": "2025-10-09T07:53:11.755Z",
+          "version": 1
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_4_Q144",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_4",
+          "questionNumber": 144,
+          "questionType": "vocabulary",
+          "questionCategory": "명사 어휘",
+          "questionText": "The sale will include everything from men's suits to women's ___144___.",
+          "options": [
+            "dresses",
+            "suits",
+            "shoes",
+            "gloves"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "dresses",
+          "difficultyLevel": 2,
+          "explanation": "남성 정장부터 여성 드레스까지의 범위",
+          "grammarPoint": "명사 어휘",
+          "tags": [
+            "의류"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:53:11.755Z",
+          "updatedAt": "2025-10-09T07:53:11.755Z",
+          "version": 1
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_4_Q145",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_4",
+          "questionNumber": 145,
+          "questionType": "vocabulary",
+          "questionCategory": "명사 어휘",
+          "questionText": "Unfortunately, the ___145___ is not applicable to accessories...",
+          "options": [
+            "discount",
+            "store",
+            "department",
+            "purchase"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "discount",
+          "difficultyLevel": 2,
+          "explanation": "할인이 적용되지 않음을 의미",
+          "grammarPoint": "명사 어휘",
+          "tags": [
+            "할인"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:53:11.755Z",
+          "updatedAt": "2025-10-09T07:53:11.755Z",
+          "version": 1
+        },
+        {
+          "id": "EXAM_2025_10_09_P6_PASSAGE_4_Q146",
+          "passageId": "EXAM_2025_10_09_P6_PASSAGE_4",
+          "questionNumber": 146,
+          "questionType": "grammar",
+          "questionCategory": "형용사 용법",
+          "questionText": "The sale is ___146___ to all customers in those areas.",
+          "options": [
+            "available",
+            "attractive",
+            "accessible",
+            "applicable"
+          ],
+          "correctAnswerIndex": 2,
+          "correctAnswer": "accessible",
+          "difficultyLevel": 2,
+          "explanation": "'이용 가능하다'는 'accessible'이 적절",
+          "grammarPoint": "형용사 용법",
+          "tags": [
+            "형용사"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-09T07:53:11.755Z",
+          "updatedAt": "2025-10-09T07:53:11.755Z",
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "rawContent": ""
+}

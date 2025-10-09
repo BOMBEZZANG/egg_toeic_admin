@@ -558,6 +558,43 @@ export default function GeneratePage() {
     toast.success(`Downloaded ${part6GeneratedData.passages.length} passages with ${totalQuestions} questions as ${filename}`);
   };
 
+  const handleDownloadPart6RawJSON = () => {
+    if (!part6GeneratedData || !part6GeneratedData.rawContent) {
+      toast.error('No raw JSON data to download');
+      return;
+    }
+
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+    const templateName = selectedPart6Template === 'exam-16' ? 'exam-16-questions' : 'practice-4-questions';
+    const filename = `part6-RAW-${templateName}-${timestamp}.json`;
+
+    const rawData = {
+      metadata: {
+        exportedAt: new Date().toISOString(),
+        template: selectedPart6Template,
+        mode: part6Config.mode,
+        testNumber: part6Config.testNumber,
+        date: part6Config.date,
+        description: 'Raw GPT responses before parsing - useful for debugging'
+      },
+      rawContent: part6GeneratedData.rawContent
+    };
+
+    const dataStr = JSON.stringify(rawData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast.success(`Downloaded raw JSON responses as ${filename}`);
+  };
+
   const handleEditPart6Question = (passageIndex: number, questionIndex: number) => {
     setEditingPart6Question({ passageIndex, questionIndex });
   };
@@ -1115,9 +1152,13 @@ export default function GeneratePage() {
                       )}
                     </div>
                     <div className="flex gap-2">
+                      <Button variant="outline" onClick={handleDownloadPart6RawJSON}>
+                        <Download className="mr-2 h-4 w-4" />
+                        Download Raw JSON
+                      </Button>
                       <Button variant="outline" onClick={handleDownloadPart6JSON}>
                         <Download className="mr-2 h-4 w-4" />
-                        Download JSON
+                        Download Parsed JSON
                       </Button>
                       <Button onClick={handleSavePart6Questions}>
                         Save to Database
