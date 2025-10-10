@@ -14,7 +14,9 @@
       "Bash(flutter:*)",
       "Bash(npx tsc:*)",
       "Bash(find:*)",
-      "Bash(/mnt/c/flutter/flutter/bin/flutter analyze --no-fatal-infos)"
+      "Bash(/mnt/c/flutter/flutter/bin/flutter analyze --no-fatal-infos)",
+      "Bash(git restore:*)",
+      "Bash(node:*)"
     ],
     "deny": [],
     "ask": []

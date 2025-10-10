@@ -1,123 +1,57 @@
 import OpenAI from 'openai';
-
-// ============================================
-// Part 6 타입 정의 (인라인)
-// ============================================
-
-export interface Part6Passage {
-  passageId: string;
-  passageNumber: number;
-  passageText: string;
-  passageTranslation?: string;
-  documentType: string;
-  title: string;
-  questionRange: string;
-  questions: Part6Question[];
-}
-
-export interface Part6Question {
-  id: string;
-  passageId: string;
-  questionNumber: number;
-  questionType: 'grammar' | 'vocabulary' | 'sentence-insertion';
-  questionCategory?: string;
-  questionText: string;
-  options: [string, string, string, string];
-  correctAnswerIndex: 0 | 1 | 2 | 3;
-  correctAnswer: string;
-  difficultyLevel: 1 | 2 | 3;
-  explanation: string;
-  grammarPoint?: string;
-  tags: string[];
-  detailedExplanation?: {
-    problemAnalysis: string;
-    wrongAnswerNote: string[];
-    keyPoint: string;
-    exampleSentence: string;
-    tags: string[];
-  };
-  status?: 'draft' | 'in_review' | 'approved' | 'published';
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
-  createdBy?: string;
-  updatedBy?: string;
-  version?: number;
-}
-
-export interface Part6GenerationRequest {
-  mode: 'exam' | 'practice';
-  template: 'exam-16' | 'practice-4';
-  testNumber?: number;
-  date?: string;
-  topics?: string[];
-  documentTypes?: string[];
-  difficulty?: 1 | 2 | 3;
-}
-
-export interface Part6GenerationResponse {
-  passages: Part6Passage[];
-  rawContent: string;
-  metadata: {
-    generatedAt: string;
-    model: string;
-    totalTokens: number;
-    mode: string;
-    testNumber?: number;
-    date?: string;
-    passageCount: number;
-    questionCount: number;
-  };
-}
-
-export interface PassageConfig {
-  topic: string;
-  documentType: string;
-  difficulty?: 1 | 2 | 3;
-  startQuestionNum: number;
-}
+import type {
+  Part6GenerationRequest as RequestFromTypes,
+  Part6GenerationResponse,
+  Part6Passage,
+  Part6Question
+} from '@/types/part6-types';
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const MODEL_ID = "ft:gpt-4.1-2025-04-14:personal:egg-toeic-part6-v2:COINB2Yx";
 
 /**
  * TOEIC Part 6 문제 생성을 위한 시스템 프롬프트
- * JSON 응답을 강제하도록 수정
  */
-const SYSTEM_PROMPT = `You are an expert TOEIC Part 6 question generator. You MUST respond with ONLY valid JSON format, no additional text.
-CRITICAL: Respond with ONLY valid JSON. Do NOT add any explanatory text, comments, or notes after the JSON closes.
-
-Your response must start with { and end with } with nothing before or after.
-When given a topic and document type, create a complete TOEIC Part 6 passage with exactly 4 questions (numbered consecutively). 
-
-Each passage should be 100-200 words and include:
-- 3 grammar/vocabulary questions with blanks (___131___, ___132___, ___133___)
-- 1 sentence insertion question with positions ([1], [2], [3], [4])
-
-Return ONLY this JSON structure:
-{
-  "passage": {
-    "documentType": "EMAIL",
-    "title": "Document Title",
-    "passageText": "Full passage text with ___131___, ___132___, ___133___ blanks and [1], [2], [3], [4] positions",
-    "passageTranslation": "Korean translation of passage"
-  },
-  "questions": [
-    {
-      "questionNumber": 131,
-      "questionType": "grammar",
-      "questionText": "___131___에 들어갈 말은?",
-      "options": ["A", "B", "C", "D"],
-      "correctAnswerIndex": 0,
-      "correctAnswer": "A",
-      "explanation": "Korean explanation with structure...",
-      "grammarPoint": "Grammar concept",
-      "tags": ["tag1", "tag2"]
-    }
-  ]
-}`;
+const SYSTEM_PROMPT = `You are an expert TOEIC Part 6 question generator. When given a topic and document type, you create a complete TOEIC Part 6 passage with exactly 4 questions (numbered consecutively). Each passage should be 100-200 words and include a mix of grammar, vocabulary, and sentence insertion questions. Provide the passage with blanks (___131___, ___132___, etc.), followed by all 4 questions with multiple choice options (A, B, C, D), correct answers, and detailed explanations.`;
 
 /**
- * TOEIC Part 6 문제 생성 서비스 (완전 리팩토링 버전)
+ * TOEIC Part 6 문제 생성 요청 인터페이스
+ */
+export interface Part6GenerationRequest {
+  topic: string;
+  documentType: string;
+  difficulty?: string;
+  startQuestionNum?: number;
+}
+
+/**
+ * 문제 생성 결과 인터페이스
+ */
+export interface Part6GenerationResult {
+  topic: string;
+  documentType: string;
+  difficulty: string;
+  questionRange: string;
+  content: string;
+  usage: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
+}
+
+/**
+ * 여러 문제 세트 생성을 위한 설정 인터페이스
+ */
+export interface PassageConfig {
+  topic: string;
+  documentType: string;
+  difficulty?: string;
+  startQuestionNum?: number;
+}
+
+/**
+ * TOEIC Part 6 문제 생성 서비스 (Python 코드 완전 복제)
  */
 export class Part6GPTService {
   private client: OpenAI;
@@ -130,31 +64,60 @@ export class Part6GPTService {
   }
 
   /**
-   * TOEIC Part 6 단일 Passage 생성 (4문제)
+   * TOEIC Part 6 문제를 생성합니다.
+   * 
+   * @param topic - 주제 (예: "travel, services", "business, shopping", "employment, recruitment", 
+   *                     "finance, banking", "real estate, housing", "technology, innovation", 
+   *                     "health, medical", "education, training", "entertainment, media", 
+   *                     "food, dining", "retail, sales", "manufacturing, production")
+   * 
+   * @param documentType - 문서 타입
+   *        커뮤니케이션: "email", "letter", "memo", "message", "correspondence"
+   *        공지/안내: "notice", "announcement", "bulletin", "newsletter", "circular"
+   *        미디어/출판: "article", "press release", "blog post", "magazine article", "review"
+   *        비즈니스: "report", "proposal", "minutes", "agenda", "contract", "financial statement"
+   *        채용/인사: "job posting", "job advertisement", "application letter", "cover letter", 
+   *                  "resume", "employee handbook", "performance review"
+   *        광고/마케팅: "advertisement", "promotional flyer", "brochure", "catalog", 
+   *                    "product description", "sales letter"
+   *        안내/지침: "instruction manual", "user guide", "policy", "guidelines", "procedure", "FAQ"
+   *        예약/확인: "confirmation", "receipt", "invoice", "booking confirmation", 
+   *                  "itinerary", "schedule"
+   *        요청/신청: "request form", "application form", "survey", "questionnaire", "feedback form"
+   *        고객 서비스: "complaint letter", "response letter", "apology letter", 
+   *                    "thank you letter", "customer testimonial"
+   *        교육/학술: "course description", "seminar invitation", "training material", 
+   *                  "workshop announcement"
+   * 
+   * @param difficulty - 난이도 (기본값: "intermediate")
+   * @param startQuestionNum - 시작 문제 번호 (기본값: 131)
+   * 
+   * @returns 생성된 문제 세트를 포함하는 결과 객체
    */
-  async generateSinglePassage(config: PassageConfig, mode: 'exam' | 'practice' = 'practice'): Promise<{ passage: Part6Passage | null; rawJson: string; tokens: number }> {
+  async generateToeicPart6(request: Part6GenerationRequest): Promise<Part6GenerationResult | null> {
     const {
       topic,
       documentType,
-      difficulty = 2,
-      startQuestionNum
-    } = config;
+      difficulty = 'intermediate',
+      startQuestionNum = 131
+    } = request;
 
-    // 사용자 프롬프트 생성
-    const userPrompt =
+    // 사용자 프롬프트 생성 (Python 코드와 동일)
+    const userPrompt = 
       `Create a TOEIC Part 6 passage (questions ${startQuestionNum}-${startQuestionNum + 3}) ` +
       `in the format of a ${documentType}. Topic: ${topic}. ` +
-      `Difficulty level: ${difficulty === 1 ? 'easy' : difficulty === 2 ? 'intermediate' : 'advanced'}. ` +
+      `Difficulty level: ${difficulty}. ` +
       `Include the passage with 4 numbered blanks and provide all 4 questions ` +
-      `with multiple choice answers and Korean explanations. ` +
-      `Respond ONLY with valid JSON format as specified in the system prompt.`;
+      `with multiple choice answers and explanations.`;
 
     try {
-      console.log(`\n🔄 Generating Part 6 Passage...`);
+      console.log(`\n🔄 Generating TOEIC Part 6...`);
       console.log(`   Topic: ${topic}`);
       console.log(`   Document Type: ${documentType}`);
+      console.log(`   Difficulty: ${difficulty}`);
       console.log(`   Questions: ${startQuestionNum}-${startQuestionNum + 3}`);
 
+      // API 호출 (Python 코드와 동일한 파라미터)
       const response = await this.client.chat.completions.create({
         model: MODEL_ID,
         messages: [
@@ -168,465 +131,367 @@ export class Part6GPTService {
           }
         ],
         temperature: 0.7,
-        max_tokens: 16000,
-        response_format: { type: "json_object" }  // JSON 강제
+        max_tokens: 2000
       });
 
+      // 응답 파싱
       const generatedContent = response.choices[0].message.content || '';
-      const tokens = response.usage?.total_tokens || 0;
-      console.log(`✅ Generation completed (${tokens} tokens)`);
-
-    // 🔍 DEBUG: GPT 응답의 처음과 끝 확인
-    console.log('\n📝 GPT Response Preview:');
-    console.log('First 500 chars:', generatedContent.substring(0, 500));
-    console.log('Last 500 chars:', generatedContent.substring(Math.max(0, generatedContent.length - 500)));
-    console.log('Total length:', generatedContent.length);
-    
-    // 🔍 DEBUG: JSON이 제대로 닫혔는지 확인
-    const openBraces = (generatedContent.match(/{/g) || []).length;
-    const closeBraces = (generatedContent.match(/}/g) || []).length;
-    console.log(`Brace count: { ${openBraces} vs } ${closeBraces}`);
-
-    // Step 1: Save raw JSON (before parsing)
-    const rawJson = this.saveRawJSON(generatedContent, config, mode);
-      // Step 2: Parse JSON
-      const parsedData = this.parseGeneratedJSON(generatedContent, config, mode);
-
-      return {
-        passage: parsedData,
-        rawJson,
-        tokens
+      
+      const result: Part6GenerationResult = {
+        topic,
+        documentType,
+        difficulty,
+        questionRange: `${startQuestionNum}-${startQuestionNum + 3}`,
+        content: generatedContent,
+        usage: {
+          promptTokens: response.usage?.prompt_tokens || 0,
+          completionTokens: response.usage?.completion_tokens || 0,
+          totalTokens: response.usage?.total_tokens || 0
+        }
       };
+
+      console.log(`✅ Generation completed!`);
+      console.log(`   Total tokens used: ${result.usage.totalTokens}`);
+
+      return result;
 
     } catch (error) {
-      console.error(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      return {
-        passage: null,
-        rawJson: '',
-        tokens: 0
-      };
+      console.error(`❌ Error occurred: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      return null;
     }
   }
 
   /**
-   * TOEIC Part 6 전체 세트 생성 (4개 Passages, 16문제)
+   * 여러 개의 TOEIC Part 6 문제 세트를 생성합니다.
+   * 
+   * @param passageConfigs - 각 passage의 설정을 담은 배열
+   * @returns 생성된 모든 문제 세트의 배열
    */
-  async generateFullPart6(request: Part6GenerationRequest): Promise<Part6GenerationResponse> {
-    const isPractice = request.template === 'practice-4';
-    const passageCount = isPractice ? 1 : 4;
+  async generateMultiplePassages(passageConfigs: PassageConfig[]): Promise<Part6GenerationResult[]> {
+    const results: Part6GenerationResult[] = [];
 
     console.log(`\n${'='.repeat(70)}`);
-    console.log(`📚 Generating ${passageCount} Part 6 passage(s)...`);
+    console.log(`📚 Generating ${passageConfigs.length} TOEIC Part 6 passages...`);
     console.log(`${'='.repeat(70)}`);
 
-    const passages: Part6Passage[] = [];
-    let totalTokens = 0;
-    const rawContents: string[] = [];
-    const rawJsons: string[] = [];
-
-    // Passage 설정 생성
-    const passageConfigs: PassageConfig[] = this.createPassageConfigs(request, passageCount);
-
-    // 각 Passage 생성
     for (let i = 0; i < passageConfigs.length; i++) {
       const config = passageConfigs[i];
-      console.log(`\n[${i + 1}/${passageConfigs.length}] Processing Passage ${i + 1}...`);
+      
+      console.log(`\n[${i + 1}/${passageConfigs.length}] Processing...`);
 
-      const result = await this.generateSinglePassage(config, request.mode);
+      const result = await this.generateToeicPart6({
+        topic: config.topic,
+        documentType: config.documentType,
+        difficulty: config.difficulty || 'intermediate',
+        startQuestionNum: config.startQuestionNum || (131 + i * 4)
+      });
 
-      if (result.passage) {
-        passages.push(result.passage);
-        rawJsons.push(result.rawJson);
-        totalTokens += result.tokens;
-        console.log(`✓ Passage ${i + 1} completed (${result.passage.questions.length} questions)`);
+      if (result) {
+        results.push(result);
+        console.log(`✓ Passage ${i + 1} completed`);
       } else {
         console.log(`✗ Passage ${i + 1} failed`);
-        rawJsons.push(result.rawJson); // Save even if failed for debugging
       }
     }
 
     console.log(`\n${'='.repeat(70)}`);
-    console.log(`✅ Total: ${passages.length}/${passageCount} passages generated`);
-    console.log(`✅ Total Questions: ${passages.reduce((sum, p) => sum + p.questions.length, 0)}`);
+    console.log(`✅ Total: ${results.length}/${passageConfigs.length} passages generated successfully`);
     console.log(`${'='.repeat(70)}\n`);
 
-    return {
-      passages,
-      rawContent: rawJsons.join('\n\n'), // Store all raw JSON responses
-      metadata: {
-        generatedAt: new Date().toISOString(),
-        model: MODEL_ID,
-        totalTokens,
-        mode: request.mode,
-        testNumber: request.testNumber,
-        date: request.date,
-        passageCount: passages.length,
-        questionCount: passages.reduce((sum, p) => sum + p.questions.length, 0)
-      }
-    };
+    return results;
   }
 
   /**
-   * 원본 JSON 저장 (파싱 전)
+   * 생성된 문제를 보기 좋게 콘솔에 출력합니다.
    */
-  private saveRawJSON(content: string, config: PassageConfig, mode: 'exam' | 'practice'): string {
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const questionRange = `${config.startQuestionNum}-${config.startQuestionNum + 3}`;
-    const filename = `part6-raw-${mode}-Q${questionRange}-${timestamp}.json`;
-
-    const rawData = {
-      metadata: {
-        savedAt: new Date().toISOString(),
-        mode,
-        topic: config.topic,
-        documentType: config.documentType,
-        questionRange,
-        difficulty: config.difficulty
-      },
-      rawContent: content
-    };
-
-    console.log(`💾 Raw JSON saved: ${filename}`);
-    return JSON.stringify(rawData, null, 2);
-  }
-
-  /**
-   * Simple JSON extraction (Part 5 style - proven to work)
-   * Finds valid JSON boundaries and extracts only the JSON portion
-   */
- private extractValidJSON(content: string): string {
-  let cleaned = content.trim()
-    .replace(/^```json\s*/i, '')
-    .replace(/\s*```$/i, '')
-    .replace(/^```\s*/i, '')
-    .trim();
-
-  // 디버깅을 위한 로그
-  console.log(`\n🔍 Extracting JSON (length: ${cleaned.length})`);
-
-  try {
-    JSON.parse(cleaned);
-    console.log('✅ JSON is valid, no extraction needed');
-    return cleaned;
-  } catch (e) {
-    console.log('⚠️  JSON invalid, attempting to extract valid portion...');
-  }
-
-  const firstBrace = cleaned.indexOf('{');
-  if (firstBrace === -1) {
-    console.log('⚠️  No opening brace found');
-    return cleaned;
-  }
-
-  // 모든 가능한 '}' 위치에서 validation
-  let bestValidJSON = '';
-  let bestValidLength = 0;
-  
-  for (let endPos = firstBrace + 1; endPos < cleaned.length; endPos++) {
-    if (cleaned[endPos] === '}') {
-      const candidate = cleaned.substring(firstBrace, endPos + 1);
-      try {
-        JSON.parse(candidate);
-        // 더 긴 valid JSON을 찾음
-        if (candidate.length > bestValidLength) {
-          bestValidJSON = candidate;
-          bestValidLength = candidate.length;
-          console.log(`✅ Found valid JSON ending at position ${endPos} (length: ${candidate.length})`);
-        }
-      } catch {
-        // 이 위치는 valid JSON이 아님
-      }
-    }
-  }
-
-  if (bestValidJSON) {
-    console.log(`✅ Extracted best valid JSON (length: ${bestValidLength})`);
-    return bestValidJSON;
-  }
-
-  console.log('⚠️  Could not extract valid JSON');
-  return cleaned;
-}
-  /**
-   * JSON 파싱 및 구조화 (Simple approach like Part 5)
-   */
-  private parseGeneratedJSON(content: string, config: PassageConfig, mode: 'exam' | 'practice'): Part6Passage | null {
-    try {
-      // Extract valid JSON (same simple approach as Part 5)
-      const cleanContent = this.extractValidJSON(content);
-
-      // Parse JSON
-      let parsed: any;
-      try {
-        parsed = JSON.parse(cleanContent);
-      } catch (parseError) {
-        console.error('❌ JSON parsing failed');
-        console.error('Parse error:', parseError);
-        console.error('Content length:', cleanContent.length);
-        console.error('Content preview (first 500 chars):', cleanContent.substring(0, 500));
-
-        // Show content around error position if available
-        if (parseError instanceof SyntaxError) {
-          const match = parseError.message.match(/position (\d+)/);
-          if (match) {
-            const errorPos = parseInt(match[1]);
-            const start = Math.max(0, errorPos - 100);
-            const end = Math.min(cleanContent.length, errorPos + 100);
-            console.error(`Content around error position ${errorPos}:`, cleanContent.substring(start, end));
-          }
-        }
-
-        // Use fallback instead of throwing
-        console.log('⚠️  Using fallback passage due to parse error');
-        return this.createFallbackPassage(config, mode);
-      }
-      
-      // Passage ID 생성
-      const passageId = this.generatePassageId(config.startQuestionNum, mode);
-      const passageNumber = Math.floor((config.startQuestionNum - 131) / 4) + 1;
-
-      // Questions 파싱
-      const questions: Part6Question[] = [];
-      if (parsed.questions && Array.isArray(parsed.questions)) {
-        for (let i = 0; i < parsed.questions.length; i++) {
-          const q = parsed.questions[i];
-          const questionNumber = config.startQuestionNum + i;
-          
-          const question: Part6Question = {
-            id: this.generateQuestionId(passageId, questionNumber, mode),
-            passageId,
-            questionNumber,
-            questionType: q.questionType || (i === 3 ? 'sentence-insertion' : 'grammar'),
-            questionCategory: q.questionCategory || q.grammarPoint || 'General',
-            questionText: q.questionText || '',
-            options: Array.isArray(q.options) && q.options.length === 4
-              ? q.options as [string, string, string, string]
-              : ['A', 'B', 'C', 'D'],
-            correctAnswerIndex: (typeof q.correctAnswerIndex === 'number' && q.correctAnswerIndex >= 0 && q.correctAnswerIndex <= 3)
-              ? q.correctAnswerIndex as 0 | 1 | 2 | 3
-              : 0,
-            correctAnswer: q.correctAnswer || q.options?.[q.correctAnswerIndex] || 'A',
-            difficultyLevel: config.difficulty || 2,
-            explanation: q.explanation || 'No explanation provided.',
-            grammarPoint: q.grammarPoint || q.questionCategory || 'General',
-            tags: Array.isArray(q.tags) ? q.tags : ['part6'],
-            status: 'draft',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            version: 1
-          };
-
-          questions.push(question);
-        }
-      }
-
-      // Passage 구조 생성
-      const passage: Part6Passage = {
-        passageId,
-        passageNumber,
-        questionRange: `${config.startQuestionNum}-${config.startQuestionNum + 3}`,
-        documentType: parsed.passage?.documentType || config.documentType,
-        title: parsed.passage?.title || `${config.documentType} - ${config.topic}`,
-        passageText: parsed.passage?.passageText || '',
-        passageTranslation: parsed.passage?.passageTranslation,
-        questions
-      };
-
-      return passage;
-
-    } catch (error) {
-      console.error('JSON parsing error:', error);
-      return this.createFallbackPassage(config, mode);
-    }
-  }
-
-  /**
-   * Passage 설정 생성
-   */
-  private createPassageConfigs(request: Part6GenerationRequest, count: number): PassageConfig[] {
-    const defaultTopics = [
-      { topic: 'business, meeting', documentType: 'memo' },
-      { topic: 'travel, hotel', documentType: 'letter' },
-      { topic: 'employment, recruitment', documentType: 'email' },
-      { topic: 'sales, promotion', documentType: 'article' }
-    ];
-
-    const configs: PassageConfig[] = [];
-    for (let i = 0; i < count; i++) {
-      const defaultConfig = defaultTopics[i % defaultTopics.length];
-      configs.push({
-        topic: request.topics?.[i] || defaultConfig.topic,
-        documentType: request.documentTypes?.[i] || defaultConfig.documentType,
-        difficulty: request.difficulty || 2,
-        startQuestionNum: 131 + (i * 4)
-      });
-    }
-
-    return configs;
-  }
-
-  /**
-   * Passage ID 생성
-   */
-  private generatePassageId(startQuestionNum: number, mode: 'exam' | 'practice'): string {
-    const now = new Date();
-    const dateStr = now.toISOString().split('T')[0].replace(/-/g, '_');
-    const passageNum = Math.floor((startQuestionNum - 131) / 4) + 1;
-    const prefix = mode === 'exam' ? 'EXAM' : 'PRAC';
-    return `${prefix}_${dateStr}_P6_PASSAGE_${passageNum}`;
-  }
-
-  /**
-   * Question ID 생성 (Part 5 규칙 준수)
-   */
-  private generateQuestionId(passageId: string, questionNumber: number, mode: 'exam' | 'practice'): string {
-    return `${passageId}_Q${questionNumber}`;
-  }
-
-  /**
-   * Fallback Passage 생성 (파싱 실패 시)
-   */
-  private createFallbackPassage(config: PassageConfig, mode: 'exam' | 'practice'): Part6Passage {
-    const passageId = this.generatePassageId(config.startQuestionNum, mode);
-    const passageNumber = Math.floor((config.startQuestionNum - 131) / 4) + 1;
-
-    const questions: Part6Question[] = [];
-    for (let i = 0; i < 4; i++) {
-      const questionNumber = config.startQuestionNum + i;
-      questions.push({
-        id: this.generateQuestionId(passageId, questionNumber, mode),
-        passageId,
-        questionNumber,
-        questionType: i === 3 ? 'sentence-insertion' : 'grammar',
-        questionText: `Question ${questionNumber} (Parse Error)`,
-        options: ['A', 'B', 'C', 'D'],
-        correctAnswerIndex: 0,
-        correctAnswer: 'A',
-        difficultyLevel: 2,
-        explanation: 'Parse error occurred',
-        grammarPoint: 'General',
-        tags: ['parse-error'],
-        status: 'draft'
-      });
-    }
-
-    return {
-      passageId,
-      passageNumber,
-      questionRange: `${config.startQuestionNum}-${config.startQuestionNum + 3}`,
-      documentType: config.documentType,
-      title: 'Parse Error',
-      passageText: 'Failed to parse generated content',
-      questions
-    };
-  }
-
-  /**
-   * Passage 출력
-   */
-  printPassage(passage: Part6Passage | null): void {
-    if (!passage) {
-      console.log('❌ No passage to display.');
+  printPassage(result: Part6GenerationResult | null): void {
+    if (!result) {
+      console.log('❌ No content to display.');
       return;
     }
 
     console.log('\n' + '='.repeat(70));
-    console.log(`📋 Passage ID: ${passage.passageId}`);
-    console.log(`📄 Document Type: ${passage.documentType}`);
-    console.log(`📝 Title: ${passage.title}`);
-    console.log(`🔢 Questions: ${passage.questionRange}`);
+    console.log(`📋 Topic: ${result.topic}`);
+    console.log(`📄 Document Type: ${result.documentType}`);
+    console.log(`⭐ Difficulty: ${result.difficulty}`);
+    console.log(`🔢 Question Range: ${result.questionRange}`);
+    console.log(`📊 Tokens Used: ${result.usage.totalTokens} (Prompt: ${result.usage.promptTokens}, Completion: ${result.usage.completionTokens})`);
     console.log('='.repeat(70));
-    console.log('\n📖 PASSAGE TEXT:');
-    console.log(passage.passageText);
-    
-    if (passage.passageTranslation) {
-      console.log('\n📖 한글 번역:');
-      console.log(passage.passageTranslation);
-    }
-
-    console.log('\n' + '-'.repeat(70));
-    console.log('📝 QUESTIONS:');
-    console.log('-'.repeat(70));
-
-    passage.questions.forEach((q, idx) => {
-      console.log(`\n${idx + 1}. Question ${q.questionNumber} [${q.questionType}]`);
-      console.log(`   ${q.questionText}`);
-      console.log(`   Options: ${q.options.join(' | ')}`);
-      console.log(`   ✓ Answer: ${String.fromCharCode(65 + q.correctAnswerIndex)}) ${q.correctAnswer}`);
-      console.log(`   📚 ${q.grammarPoint}`);
-    });
-
-    console.log('\n' + '='.repeat(70) + '\n');
+    console.log(result.content);
+    console.log('='.repeat(70) + '\n');
   }
 
   /**
-   * 여러 Passage 출력
+   * 여러 문제를 순차적으로 출력합니다.
    */
-  printMultiplePassages(passages: Part6Passage[]): void {
-    passages.forEach((passage, index) => {
+  printMultiplePassages(results: Part6GenerationResult[]): void {
+    results.forEach((result, index) => {
       console.log(`\n\n${'█'.repeat(70)}`);
-      console.log(`   PASSAGE ${index + 1} of ${passages.length}`);
+      console.log(`   PASSAGE ${index + 1} of ${results.length}`);
       console.log(`${'█'.repeat(70)}`);
-      this.printPassage(passage);
+      this.printPassage(result);
     });
   }
 
   /**
-   * JSON 파일로 저장
+   * GPT 생성 결과를 파싱하여 구조화된 Part6Passage 객체로 변환합니다.
    */
-  exportToJSON(response: Part6GenerationResponse, filename?: string): string {
-    const outputFilename = filename || `part6-${response.metadata.mode}-${new Date().toISOString().split('T')[0]}.json`;
-    const jsonContent = JSON.stringify(response, null, 2);
-    
-    // Node.js 환경에서만 파일 저장
-    if (typeof window === 'undefined') {
-      const fs = require('fs');
-      fs.writeFileSync(outputFilename, jsonContent, 'utf-8');
-      console.log(`\n✅ Exported to: ${outputFilename}`);
+  private parseGPTOutput(
+    rawContent: string,
+    passageNumber: number,
+    mode: 'exam' | 'practice',
+    testNumber?: number,
+    date?: string
+  ): Part6Passage | null {
+    try {
+      // Passage ID 생성
+      const passageId = mode === 'exam'
+        ? `EXAM_T${testNumber}_P6_PASSAGE_${passageNumber}`
+        : `PRAC_${date?.replace(/-/g, '_')}_P6_PASSAGE_${passageNumber}`;
+
+      // 시작 문제 번호 계산
+      const startQuestionNum = 131 + (passageNumber - 1) * 4;
+      const endQuestionNum = startQuestionNum + 3;
+
+      // Passage text 추출 - Question {startQuestionNum}: 이전까지 모든 텍스트
+      const passagePattern = new RegExp(`^([\\s\\S]*?)(?=\\n\\n+Question ${startQuestionNum}:|$)`, 'i');
+      const passageTextMatch = rawContent.match(passagePattern);
+      let passageText = passageTextMatch ? passageTextMatch[1].trim() : rawContent.substring(0, 800);
+
+      // Title 제거 (Title: 로 시작하는 첫 줄)
+      passageText = passageText.replace(/^Title:.*?\n\n?/i, '');
+
+      // Document type 추출 (기본값 설정)
+      const docTypeMatch = rawContent.match(/(?:Document Type|Type|Format):\s*(\w+)/i);
+      const documentType = docTypeMatch ? docTypeMatch[1] : 'email';
+
+      // Title 추출
+      const titleMatch = rawContent.match(/^Title:\s*([^\n]+)/im) ||
+                         rawContent.match(/(?:Subject|RE:):\s*([^\n]+)/i);
+      const title = titleMatch ? titleMatch[1].trim() : `Passage ${passageNumber}`;
+
+      // 문제 파싱 (4개의 문제)
+      const questions: Part6Question[] = [];
+      for (let i = 0; i < 4; i++) {
+        const questionNum = startQuestionNum + i;
+        const questionId = mode === 'exam'
+          ? `EXAM_T${testNumber}_P6_Q${questionNum}`
+          : `PRAC_${date?.replace(/-/g, '_')}_Q${questionNum}`;
+
+        // 전체 문제 블록 추출 (Question X부터 다음 Question 또는 구분선까지)
+        const questionBlockPattern = new RegExp(
+          `Question ${questionNum}:([\\s\\S]*?)(?=(?:\\n\\n+Question ${questionNum + 1}:|\\n\\n+-{20,}|\\n\\n+={5,}|$))`,
+          'i'
+        );
+        const questionBlockMatch = rawContent.match(questionBlockPattern);
+        const questionBlock = questionBlockMatch ? questionBlockMatch[1].trim() : '';
+
+        // 선택지 추출 - A. text 형식
+        const optionsPattern = /A\.\s*([^\n]+)\s*\n\s*B\.\s*([^\n]+)\s*\n\s*C\.\s*([^\n]+)\s*\n\s*D\.\s*([^\n]+)/i;
+        const optionsMatch = questionBlock.match(optionsPattern);
+        const options: [string, string, string, string] = optionsMatch
+          ? [
+              optionsMatch[1].trim(),
+              optionsMatch[2].trim(),
+              optionsMatch[3].trim(),
+              optionsMatch[4].trim()
+            ]
+          : ['Option A', 'Option B', 'Option C', 'Option D'];
+
+        // 정답 추출 - Answer: A. text 형식
+        const answerPattern = /Answer:\s*([A-D])\./i;
+        const answerMatch = questionBlock.match(answerPattern);
+        const correctAnswerLetter = answerMatch ? answerMatch[1].toUpperCase() : 'A';
+        const correctAnswerIndex = ['A', 'B', 'C', 'D'].indexOf(correctAnswerLetter) as 0 | 1 | 2 | 3;
+
+        // 설명 추출 - Explanation: 이후 텍스트
+        const explanationPattern = /Explanation:\s*([^\n]+(?:\n(?!(?:Question|Answer|A\.|B\.|C\.|D\.))[^\n]+)*)/i;
+        const explanationMatch = questionBlock.match(explanationPattern);
+        const explanation = explanationMatch
+          ? explanationMatch[1].trim().replace(/\n+/g, ' ').substring(0, 500)
+          : '해설이 제공되지 않았습니다.';
+
+        // 문제 텍스트 생성 (빈칸에 들어갈 내용)
+        const questionType = i === 3 ? 'sentence-insertion' : (i % 2 === 0 ? 'grammar' : 'vocabulary');
+        const questionText = questionType === 'sentence-insertion'
+          ? `Choose the best sentence to fill in blank ${questionNum}.`
+          : `Choose the best word or phrase to fill in blank ${questionNum}.`;
+
+        questions.push({
+          id: questionId,
+          passageId,
+          questionNumber: questionNum,
+          questionType,
+          questionText,
+          options,
+          correctAnswerIndex,
+          correctAnswer: options[correctAnswerIndex],
+          difficultyLevel: 2,
+          explanation,
+          tags: [documentType, 'part6'],
+          status: 'draft',
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      return {
+        passageId,
+        passageNumber,
+        passageText,
+        documentType,
+        title,
+        questionRange: `${startQuestionNum}-${endQuestionNum}`,
+        questions,
+      };
+    } catch (error) {
+      console.error('Error parsing GPT output:', error);
+      return null;
     }
-    
-    return jsonContent;
+  }
+
+  /**
+   * Part 6 문제를 생성하고 구조화된 응답을 반환합니다.
+   * API route에서 사용하는 메인 메서드입니다.
+   */
+  async generateFullPart6(request: RequestFromTypes): Promise<Part6GenerationResponse> {
+    const { mode, template, testNumber, date, topics, documentTypes, difficulty } = request;
+
+    // Passage 개수 결정
+    const passageCount = template === 'exam-16' ? 4 : 1;
+
+    // 기본 topics와 documentTypes 설정
+    const defaultTopics = ['business', 'technology', 'employment', 'services'];
+    const defaultDocTypes = ['email', 'letter', 'memo', 'notice'];
+
+    const selectedTopics = topics && topics.length > 0 ? topics : defaultTopics;
+    const selectedDocTypes = documentTypes && documentTypes.length > 0 ? documentTypes : defaultDocTypes;
+
+    // Convert numeric difficulty to string
+    const difficultyMap: Record<number, string> = {
+      1: 'easy',
+      2: 'intermediate',
+      3: 'advanced'
+    };
+    const difficultyStr = difficulty ? difficultyMap[difficulty] : 'intermediate';
+
+    // Passage 설정 생성
+    const passageConfigs: PassageConfig[] = [];
+    for (let i = 0; i < passageCount; i++) {
+      passageConfigs.push({
+        topic: selectedTopics[i % selectedTopics.length],
+        documentType: selectedDocTypes[i % selectedDocTypes.length],
+        difficulty: difficultyStr,
+        startQuestionNum: 131 + i * 4,
+      });
+    }
+
+    console.log(`\n🚀 Generating ${passageCount} Part 6 passages for ${mode} mode...`);
+
+    // GPT 생성 실행
+    const rawResults = await this.generateMultiplePassages(passageConfigs);
+
+    // 결과를 구조화된 Passage로 변환
+    const passages: Part6Passage[] = [];
+    let totalTokens = 0;
+
+    for (let i = 0; i < rawResults.length; i++) {
+      const result = rawResults[i];
+      totalTokens += result.usage.totalTokens;
+
+      const passage = this.parseGPTOutput(
+        result.content,
+        i + 1,
+        mode,
+        testNumber,
+        date
+      );
+
+      if (passage) {
+        passages.push(passage);
+      }
+    }
+
+    // 응답 생성
+    const response: Part6GenerationResponse = {
+      passages,
+      rawContent: rawResults.map(r => r.content).join('\n\n=====\n\n'),
+      metadata: {
+        generatedAt: new Date().toISOString(),
+        model: MODEL_ID,
+        totalTokens,
+        mode,
+        testNumber,
+        date,
+        passageCount: passages.length,
+        questionCount: passages.reduce((sum, p) => sum + p.questions.length, 0),
+      },
+    };
+
+    console.log(`✅ Successfully generated ${response.metadata.passageCount} passages with ${response.metadata.questionCount} questions`);
+
+    return response;
   }
 }
 
-// ==================== 메인 실행 함수 ====================
+// ==================== 사용 예시 ====================
+
 async function main() {
   const service = new Part6GPTService();
 
-  // 예시 1: 단일 Passage 생성 (Practice 모드)
-  console.log('\n\n🎯 === 예시 1: 단일 Passage 생성 (4 questions) ===');
-
-  const singlePassageResult = await service.generateSinglePassage({
+  // 예시 1: 단일 문제 세트 생성
+  console.log('\n\n🎯 === 예시 1: 단일 문제 세트 생성 ===');
+  
+  const singleResult = await service.generateToeicPart6({
     topic: 'technology, workplace',
     documentType: 'email',
-    difficulty: 2,
+    difficulty: 'intermediate',
     startQuestionNum: 131
-  }, 'practice');
-
-  if (singlePassageResult.passage) {
-    service.printPassage(singlePassageResult.passage);
-    console.log(`\n📊 Tokens used: ${singlePassageResult.tokens}`);
-    console.log(`📄 Raw JSON saved for debugging`);
-  }
-
-  // 예시 2: 전체 Part 6 생성 (Exam 모드, 4 passages, 16 questions)
-  console.log('\n\n🎯 === 예시 2: 전체 Part 6 생성 (16 questions) ===');
-  
-  const fullPart6 = await service.generateFullPart6({
-    mode: 'exam',
-    template: 'exam-16',
-    testNumber: 1,
-    difficulty: 2
   });
 
-  service.printMultiplePassages(fullPart6.passages);
+  if (singleResult) {
+    service.printPassage(singleResult);
+  }
 
-  // JSON 파일로 저장
-  service.exportToJSON(fullPart6);
+  // 예시 2: 여러 문제 세트 생성
+  console.log('\n\n🎯 === 예시 2: 여러 문제 세트 생성 (Full TOEIC Part 6) ===');
+  
+  const passageConfigs: PassageConfig[] = [
+    {
+      topic: 'business, meeting',
+      documentType: 'memo',
+      difficulty: 'intermediate',
+      startQuestionNum: 131
+    },
+    {
+      topic: 'travel, hotel',
+      documentType: 'letter',
+      difficulty: 'intermediate',
+      startQuestionNum: 135
+    },
+    {
+      topic: 'employment, recruitment',
+      documentType: 'email',
+      difficulty: 'advanced',
+      startQuestionNum: 139
+    },
+    {
+      topic: 'sales, promotion',
+      documentType: 'article',
+      difficulty: 'intermediate',
+      startQuestionNum: 143
+    }
+  ];
+
+  const multipleResults = await service.generateMultiplePassages(passageConfigs);
+  
+  // 생성된 모든 결과 출력
+  service.printMultiplePassages(multipleResults);
 }
 
-// 실행
-if (typeof require !== 'undefined' && require.main === module) {
+// 실행 (ES 모듈 방식)
+// 직접 실행 시 main 함수 실행
+const isMainModule = import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}`;
+if (isMainModule) {
   main().catch(console.error);
 }
 

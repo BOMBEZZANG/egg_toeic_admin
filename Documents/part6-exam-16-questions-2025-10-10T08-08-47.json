@@ -1,0 +1,425 @@
+{
+  "metadata": {
+    "exportedAt": "2025-10-10T08:08:47.694Z",
+    "totalPassages": 4,
+    "totalQuestions": 16,
+    "template": "exam-16",
+    "mode": "exam",
+    "testNumber": "1",
+    "date": "2025-10-10",
+    "model": "ft:gpt-4.1-2025-04-14:personal:egg-toeic-part6-v2:COINB2Yx",
+    "generatedAt": "2025-10-10T08:07:09.076Z",
+    "totalTokens": 2515
+  },
+  "passages": [
+    {
+      "passageId": "EXAM_T1_P6_PASSAGE_1",
+      "passageNumber": 1,
+      "passageText": "Title: HR Email\n\nTo: Marsha Hall <m.hall@wkb.com>\nFrom: Mark Hunsley <m.hunsley@wkb.com>\nDate: July 6\nSubject: Job Opening\n\nHi, Marsha.\n\nI've received a resignation letter from our ___131___, Tony. He will be leaving the company at the end of next month. Please have the opening for his position ___132___ on our Web site. I'd like to start the recruitment process as soon as possible.\n\nAlso, we need to choose a new supervisor for the accounting department. ___133___. I'll be holding a staff meetin",
+      "documentType": "email",
+      "title": "HR Email",
+      "questionRange": "131-134",
+      "questions": [
+        {
+          "id": "EXAM_T1_P6_Q131",
+          "passageId": "EXAM_T1_P6_PASSAGE_1",
+          "questionNumber": 131,
+          "questionType": "grammar",
+          "questionText": "Question 131",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "'accounting department'가 언급되고, 감독자를 새로 뽑아야 한다는 점에서, 회계사 'accountant'가 퇴사한 상황입니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.065Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q132",
+          "passageId": "EXAM_T1_P6_PASSAGE_1",
+          "questionNumber": 132,
+          "questionType": "vocabulary",
+          "questionText": "Question 132",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "목적격보어로 과거분사 'posted'가 사용되어야 하며, 'have the opening posted'는 '공석이 게시되게 하라'는 수동의 의미를 가집니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.066Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q133",
+          "passageId": "EXAM_T1_P6_PASSAGE_1",
+          "questionNumber": 133,
+          "questionType": "grammar",
+          "questionText": "Question 133",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "'감독자를 선출해야 한다'는 언급 뒤에, 회계사 중 한 명을 승진시키는 것을 고려 중이라는 내용이 자연스럽게 이어집니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.067Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q134",
+          "passageId": "EXAM_T1_P6_PASSAGE_1",
+          "questionNumber": 134,
+          "questionType": "sentence-insertion",
+          "questionText": "Question 134",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "추가 정보가 필요한지 묻는 요청으로 끝나기 전에, 문제 해결에 도움을 준 것에 대한 감사 인사가 자연스럽게 이어집니다.",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.067Z"
+        }
+      ]
+    },
+    {
+      "passageId": "EXAM_T1_P6_PASSAGE_2",
+      "passageNumber": 2,
+      "passageText": "Title: Laptop Lease Contract\n\nTo: Mr. Enrique Salazar, Operations Manager\nFrom: TeleSpace Technologies\nDate: May 14\nSubject: Laptop Lease Contract\n\nDear Mr. Salazar,\n\nThank you for choosing TeleSpace Technologies as the supplier for your company's laptops. As per our conversation yesterday, we ___135___ the terms of the lease contract.\n\nYou will be entitled to 25 laptops for a rental period of six months in exchange for a monthly fee of $2,400. The contract will begin on July 1. ___136___. The l",
+      "documentType": "email",
+      "title": "Laptop Lease Contract",
+      "questionRange": "135-138",
+      "questions": [
+        {
+          "id": "EXAM_T1_P6_Q135",
+          "passageId": "EXAM_T1_P6_PASSAGE_2",
+          "questionNumber": 135,
+          "questionType": "grammar",
+          "questionText": "Question 135",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 2,
+          "correctAnswer": "Option C",
+          "difficultyLevel": 2,
+          "explanation": "'Yesterday'라는 과거 시점을 나타내는 부사어가 있으므로 과거 시제 'finalized'가 적절합니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.068Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q136",
+          "passageId": "EXAM_T1_P6_PASSAGE_2",
+          "questionNumber": 136,
+          "questionType": "vocabulary",
+          "questionText": "Question 136",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 2,
+          "correctAnswer": "Option C",
+          "difficultyLevel": 2,
+          "explanation": "계약 시작일이 7월 1일인데, 같은 날 배송도 이루어진다는 사실을 고려할 때, 7월 1일이 휴일이라는 정보가 자연스럽게 연결됩니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.069Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q137",
+          "passageId": "EXAM_T1_P6_PASSAGE_2",
+          "questionNumber": 137,
+          "questionType": "grammar",
+          "questionText": "Question 137",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 2,
+          "correctAnswer": "Option C",
+          "difficultyLevel": 2,
+          "explanation": "같은 날 계약 시작과 배송이 이루어지는 것이 일반적이지 않으므로, '그러나'라는 역접의 의미를 가진 'However'가 적절합니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.069Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q138",
+          "passageId": "EXAM_T1_P6_PASSAGE_2",
+          "questionNumber": 138,
+          "questionType": "sentence-insertion",
+          "questionText": "Question 138",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 2,
+          "correctAnswer": "Option C",
+          "difficultyLevel": 2,
+          "explanation": "계약서를 서명한 후 그것(계약서 자신)을 돌려보내달라는 의미로 대명사 'it'이 적절합니다.",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.070Z"
+        }
+      ]
+    },
+    {
+      "passageId": "EXAM_T1_P6_PASSAGE_3",
+      "passageNumber": 3,
+      "passageText": "Title: Memo about Company Policy on Personal Belongings\n\nCompany Memo\n\nTo: All Employees\nFrom: Dickson Security Team\nDate: April 12\nSubject: Personal Belongings\n\nOur company is not responsible for ___139___ loss or theft of personal items. We ask that you keep your wallet, phone, and other valuables with you at all times. You may also keep them in a secure place, such as a locked drawer or cabinet. Our office is ___140___ monitored by security cameras, but that does not mean that you should be c",
+      "documentType": "email",
+      "title": "Memo about Company Policy on Personal Belongings",
+      "questionRange": "139-142",
+      "questions": [
+        {
+          "id": "EXAM_T1_P6_Q139",
+          "passageId": "EXAM_T1_P6_PASSAGE_3",
+          "questionNumber": 139,
+          "questionType": "grammar",
+          "questionText": "Question 139",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "'any'는 '어떤 ~도'라는 의미로, 부정문에서 '어떠한 손실이나 도난'도 회사가 책임지지 않는다는 의미에 적합합니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.070Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q140",
+          "passageId": "EXAM_T1_P6_PASSAGE_3",
+          "questionNumber": 140,
+          "questionType": "vocabulary",
+          "questionText": "Question 140",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "'closely monitored'는 '면밀하게 감시되는'이라는 의미의 관용 표현입니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.071Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q141",
+          "passageId": "EXAM_T1_P6_PASSAGE_3",
+          "questionNumber": 141,
+          "questionType": "grammar",
+          "questionText": "Question 141",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "감시 카메라가 있다는 언급 뒤에, '나중에 후회하는 것보다 항상 조심하는 것이 낫다'는 속담이 자연스럽게 이어집니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.072Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q142",
+          "passageId": "EXAM_T1_P6_PASSAGE_3",
+          "questionNumber": 142,
+          "questionType": "sentence-insertion",
+          "questionText": "Question 142",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 0,
+          "correctAnswer": "Option A",
+          "difficultyLevel": 2,
+          "explanation": "'Sincerely'는 비공식 메모나 일반 서신의 마무리 인사로 자주 사용됩니다.",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.073Z"
+        }
+      ]
+    },
+    {
+      "passageId": "EXAM_T1_P6_PASSAGE_4",
+      "passageNumber": 4,
+      "passageText": "Title: Cafe Sign\n\nTasty Brew Coffee House\nTasty Brew Coffee House is now under new management. We would like to thank our ___143___ customers for their loyalty. In fact, to express our gratitude, we are offering you a free cup of coffee with the purchase of any breakfast item. This offer is valid until the end of the month. ___144___. To redeem your free coffee, ___145___ this advertisement to your server before paying your bill. ___146___.\n\n\nQuestion 143:\nA. already\nB. existing\nC. ordinary\nD. f",
+      "documentType": "email",
+      "title": "Cafe Sign",
+      "questionRange": "143-146",
+      "questions": [
+        {
+          "id": "EXAM_T1_P6_Q143",
+          "passageId": "EXAM_T1_P6_PASSAGE_4",
+          "questionNumber": 143,
+          "questionType": "grammar",
+          "questionText": "Question 143",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 1,
+          "correctAnswer": "Option B",
+          "difficultyLevel": 2,
+          "explanation": "기존 고객에 대한 감사의 표현이므로 'existing'이 적절합니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.074Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q144",
+          "passageId": "EXAM_T1_P6_PASSAGE_4",
+          "questionNumber": 144,
+          "questionType": "vocabulary",
+          "questionText": "Question 144",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 1,
+          "correctAnswer": "Option B",
+          "difficultyLevel": 2,
+          "explanation": "무료 커피 제공 행사의 조건으로 현금으로 교환 불가 조건을 명시하는 것이 자연스럽습니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.075Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q145",
+          "passageId": "EXAM_T1_P6_PASSAGE_4",
+          "questionNumber": 145,
+          "questionType": "grammar",
+          "questionText": "Question 145",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 1,
+          "correctAnswer": "Option B",
+          "difficultyLevel": 2,
+          "explanation": "명령문 구조에서 동사원형 'offer'가 필요합니다.\n\n--------------------------------------------------\nQuestion",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.075Z"
+        },
+        {
+          "id": "EXAM_T1_P6_Q146",
+          "passageId": "EXAM_T1_P6_PASSAGE_4",
+          "questionNumber": 146,
+          "questionType": "sentence-insertion",
+          "questionText": "Question 146",
+          "options": [
+            "Option A",
+            "Option B",
+            "Option C",
+            "Option D"
+          ],
+          "correctAnswerIndex": 1,
+          "correctAnswer": "Option B",
+          "difficultyLevel": 2,
+          "explanation": "광고의 마무리 인사로 '곧 뵙기를 바랍니다.'가 적절합니다.",
+          "tags": [
+            "email",
+            "part6"
+          ],
+          "status": "draft",
+          "createdAt": "2025-10-10T08:07:09.076Z"
+        }
+      ]
+    }
+  ],
+  "rawContent": "Title: HR Email\n\nTo: Marsha Hall <m.hall@wkb.com>\nFrom: Mark Hunsley <m.hunsley@wkb.com>\nDate: July 6\nSubject: Job Opening\n\nHi, Marsha.\n\nI've received a resignation letter from our ___131___, Tony. He will be leaving the company at the end of next month. Please have the opening for his position ___132___ on our Web site. I'd like to start the recruitment process as soon as possible.\n\nAlso, we need to choose a new supervisor for the accounting department. ___133___. I'll be holding a staff meeting next Wednesday to discuss the issue, and I'll be interested to hear your opinion.\n\nPlease let me know if you need any additional information from me.\n\nMark Hunsley\nFinancial Director\n\n___134___\n\n\nQuestion 131:\nA. accountant\nB. supervisor\nC. director\nD. secretary\n\nAnswer: A. accountant\nExplanation: 'accounting department'가 언급되고, 감독자를 새로 뽑아야 한다는 점에서, 회계사 'accountant'가 퇴사한 상황입니다.\n\n--------------------------------------------------\nQuestion 132:\nA. to post\nB. posting\nC. posted\nD. post\n\nAnswer: C. posted\nExplanation: 목적격보어로 과거분사 'posted'가 사용되어야 하며, 'have the opening posted'는 '공석이 게시되게 하라'는 수동의 의미를 가집니다.\n\n--------------------------------------------------\nQuestion 133:\nA. Several qualified applicants have already applied for the position.\nB. A replacement for Tony must be found before the end of the week.\nC. I am considering promoting one of the accountants to take his place.\nD. Mr. Hunsley is not in the office today, so please contact him tomorrow.\n\nAnswer: C. I am considering promoting one of the accountants to take his place.\nExplanation: '감독자를 선출해야 한다'는 언급 뒤에, 회계사 중 한 명을 승진시키는 것을 고려 중이라는 내용이 자연스럽게 이어집니다.\n\n--------------------------------------------------\nQuestion 134:\nA. Thank you for your help in resolving this matter.\nB. I apologize for not speaking to you in person.\nC. I am sorry that your proposal was not accepted.\nD. I appreciate your contribution to the project.\n\nAnswer: A. Thank you for your help in resolving this matter.\nExplanation: 추가 정보가 필요한지 묻는 요청으로 끝나기 전에, 문제 해결에 도움을 준 것에 대한 감사 인사가 자연스럽게 이어집니다.\n\n\n=====\n\nTitle: Laptop Lease Contract\n\nTo: Mr. Enrique Salazar, Operations Manager\nFrom: TeleSpace Technologies\nDate: May 14\nSubject: Laptop Lease Contract\n\nDear Mr. Salazar,\n\nThank you for choosing TeleSpace Technologies as the supplier for your company's laptops. As per our conversation yesterday, we ___135___ the terms of the lease contract.\n\nYou will be entitled to 25 laptops for a rental period of six months in exchange for a monthly fee of $2,400. The contract will begin on July 1. ___136___. The laptops will be delivered to you on the same day. ___137___, the contract will be automatically extended for another six months at the end of the contract period unless either party provides a written notice at least 30 days in advance.\n\nPlease review the attached contract and confirm whether the details are correct. If they are, sign the contract and send ___138___ back to me. If you have any concerns, feel free to call me.\n\n\nQuestion 135:\nA. will finalize\nB. had finalized\nC. finalized\nD. should have finalized\n\nAnswer: C. finalized\nExplanation: 'Yesterday'라는 과거 시점을 나타내는 부사어가 있으므로 과거 시제 'finalized'가 적절합니다.\n\n--------------------------------------------------\nQuestion 136:\nA. It is not negotiable.\nB. They are in high demand.\nC. It is already a customer favorite.\nD. It is a non-working holiday.\n\nAnswer: D. It is a non-working holiday.\nExplanation: 계약 시작일이 7월 1일인데, 같은 날 배송도 이루어진다는 사실을 고려할 때, 7월 1일이 휴일이라는 정보가 자연스럽게 연결됩니다.\n\n--------------------------------------------------\nQuestion 137:\nA. In addition\nB. Meanwhile\nC. However\nD. Otherwise\n\nAnswer: C. However\nExplanation: 같은 날 계약 시작과 배송이 이루어지는 것이 일반적이지 않으므로, '그러나'라는 역접의 의미를 가진 'However'가 적절합니다.\n\n--------------------------------------------------\nQuestion 138:\nA. its\nB. you\nC. him\nD. it\n\nAnswer: D. it\nExplanation: 계약서를 서명한 후 그것(계약서 자신)을 돌려보내달라는 의미로 대명사 'it'이 적절합니다.\n\n\n=====\n\nTitle: Memo about Company Policy on Personal Belongings\n\nCompany Memo\n\nTo: All Employees\nFrom: Dickson Security Team\nDate: April 12\nSubject: Personal Belongings\n\nOur company is not responsible for ___139___ loss or theft of personal items. We ask that you keep your wallet, phone, and other valuables with you at all times. You may also keep them in a secure place, such as a locked drawer or cabinet. Our office is ___140___ monitored by security cameras, but that does not mean that you should be careless. ___141___. Should you notice anything suspicious or out of the ordinary, please notify your supervisor or the security team as soon as possible.\n\n___142___,\nDickson Security Team\n\n--------------------------------------------------\nQuestion 139:\nA. any\nB. many\nC. all\nD. some\n\nAnswer: A. any\nExplanation: 'any'는 '어떤 ~도'라는 의미로, 부정문에서 '어떠한 손실이나 도난'도 회사가 책임지지 않는다는 의미에 적합합니다.\n\n--------------------------------------------------\nQuestion 140:\nA. regularly\nB. properly\nC. closely\nD. sharply\n\nAnswer: C. closely\nExplanation: 'closely monitored'는 '면밀하게 감시되는'이라는 의미의 관용 표현입니다.\n\n--------------------------------------------------\nQuestion 141:\nA. We will be increasing the number of patrols in the area.\nB. Remember that it is always better to be safe than sorry.\nC. All new employees will be given a set of keys.\nD. It is essential that you wear your security badge at all times.\n\nAnswer: B. Remember that it is always better to be safe than sorry.\nExplanation: 감시 카메라가 있다는 언급 뒤에, '나중에 후회하는 것보다 항상 조심하는 것이 낫다'는 속담이 자연스럽게 이어집니다.\n\n--------------------------------------------------\nQuestion 142:\nA. Respectfully\nB. Patiently\nC. Sincerely\nD. Faithfully\n\nAnswer: C. Sincerely\nExplanation: 'Sincerely'는 비공식 메모나 일반 서신의 마무리 인사로 자주 사용됩니다.\n\n\n=====\n\nTitle: Cafe Sign\n\nTasty Brew Coffee House\nTasty Brew Coffee House is now under new management. We would like to thank our ___143___ customers for their loyalty. In fact, to express our gratitude, we are offering you a free cup of coffee with the purchase of any breakfast item. This offer is valid until the end of the month. ___144___. To redeem your free coffee, ___145___ this advertisement to your server before paying your bill. ___146___.\n\n\nQuestion 143:\nA. already\nB. existing\nC. ordinary\nD. friendly\n\nAnswer: B. existing\nExplanation: 기존 고객에 대한 감사의 표현이므로 'existing'이 적절합니다.\n\n--------------------------------------------------\nQuestion 144:\nA. It is not redeemable for cash.\nB. Do not prepare your own beverages.\nC. They will be available starting next week.\nD. The owner will be here on weekdays only.\n\nAnswer: A. It is not redeemable for cash.\nExplanation: 무료 커피 제공 행사의 조건으로 현금으로 교환 불가 조건을 명시하는 것이 자연스럽습니다.\n\n--------------------------------------------------\nQuestion 145:\nA. offer\nB. will offer\nC. offered\nD. offering\n\nAnswer: A. offer\nExplanation: 명령문 구조에서 동사원형 'offer'가 필요합니다.\n\n--------------------------------------------------\nQuestion 146:\nA. We hope to see you soon.\nB. Our hours are extended.\nC. Check out our website.\nD. Thank you for the invitation.\n\nAnswer: A. We hope to see you soon.\nExplanation: 광고의 마무리 인사로 '곧 뵙기를 바랍니다.'가 적절합니다.\n"
+}
