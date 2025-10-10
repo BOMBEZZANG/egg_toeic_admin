@@ -84,7 +84,9 @@ const MODEL_ID = "ft:gpt-4.1-2025-04-14:personal:egg-toeic-part6-v2:COINB2Yx";
  * JSON 응답을 강제하도록 수정
  */
 const SYSTEM_PROMPT = `You are an expert TOEIC Part 6 question generator. You MUST respond with ONLY valid JSON format, no additional text.
+CRITICAL: Respond with ONLY valid JSON. Do NOT add any explanatory text, comments, or notes after the JSON closes.
 
+Your response must start with { and end with } with nothing before or after.
 When given a topic and document type, create a complete TOEIC Part 6 passage with exactly 4 questions (numbered consecutively). 
 
 Each passage should be 100-200 words and include:
@@ -166,7 +168,7 @@ export class Part6GPTService {
           }
         ],
         temperature: 0.7,
-        max_tokens: 2500,
+        max_tokens: 16000,
         response_format: { type: "json_object" }  // JSON 강제
       });
 
@@ -174,9 +176,19 @@ export class Part6GPTService {
       const tokens = response.usage?.total_tokens || 0;
       console.log(`✅ Generation completed (${tokens} tokens)`);
 
-      // Step 1: Save raw JSON (before parsing)
-      const rawJson = this.saveRawJSON(generatedContent, config, mode);
+    // 🔍 DEBUG: GPT 응답의 처음과 끝 확인
+    console.log('\n📝 GPT Response Preview:');
+    console.log('First 500 chars:', generatedContent.substring(0, 500));
+    console.log('Last 500 chars:', generatedContent.substring(Math.max(0, generatedContent.length - 500)));
+    console.log('Total length:', generatedContent.length);
+    
+    // 🔍 DEBUG: JSON이 제대로 닫혔는지 확인
+    const openBraces = (generatedContent.match(/{/g) || []).length;
+    const closeBraces = (generatedContent.match(/}/g) || []).length;
+    console.log(`Brace count: { ${openBraces} vs } ${closeBraces}`);
 
+    // Step 1: Save raw JSON (before parsing)
+    const rawJson = this.saveRawJSON(generatedContent, config, mode);
       // Step 2: Parse JSON
       const parsedData = this.parseGeneratedJSON(generatedContent, config, mode);
 
@@ -282,83 +294,59 @@ export class Part6GPTService {
    * Simple JSON extraction (Part 5 style - proven to work)
    * Finds valid JSON boundaries and extracts only the JSON portion
    */
-  private extractValidJSON(content: string): string {
-    // Step 1: Remove markdown code blocks (same as Part 5)
-    let cleaned = content.trim()
-      .replace(/^```json\s*/i, '')
-      .replace(/\s*```$/i, '')
-      .replace(/^```\s*/i, '')
-      .trim();
+ private extractValidJSON(content: string): string {
+  let cleaned = content.trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .replace(/^```\s*/i, '')
+    .trim();
 
-    // Step 2: Try parsing as-is
-    try {
-      JSON.parse(cleaned);
-      console.log('✅ JSON is valid, no extraction needed');
-      return cleaned;
-    } catch (e) {
-      console.log('⚠️  JSON invalid, attempting to extract valid portion...');
-    }
+  // 디버깅을 위한 로그
+  console.log(`\n🔍 Extracting JSON (length: ${cleaned.length})`);
 
-    // Step 3: Find the boundaries of the JSON object
-    // The model sometimes adds explanatory text after the JSON closes
-    // Strategy: Find the first '{' and the matching closing '}'
+  try {
+    JSON.parse(cleaned);
+    console.log('✅ JSON is valid, no extraction needed');
+    return cleaned;
+  } catch (e) {
+    console.log('⚠️  JSON invalid, attempting to extract valid portion...');
+  }
 
-    const firstBrace = cleaned.indexOf('{');
-    if (firstBrace === -1) {
-      console.log('⚠️  No opening brace found');
-      return cleaned;
-    }
-
-    // Find the matching closing brace by counting braces
-    let braceCount = 0;
-    let inString = false;
-    let escapeNext = false;
-
-    for (let i = firstBrace; i < cleaned.length; i++) {
-      const char = cleaned[i];
-
-      if (escapeNext) {
-        escapeNext = false;
-        continue;
-      }
-
-      if (char === '\\') {
-        escapeNext = true;
-        continue;
-      }
-
-      if (char === '"') {
-        inString = !inString;
-        continue;
-      }
-
-      if (!inString) {
-        if (char === '{') {
-          braceCount++;
-        } else if (char === '}') {
-          braceCount--;
-          if (braceCount === 0) {
-            // Found the matching closing brace!
-            const extracted = cleaned.substring(firstBrace, i + 1);
-            console.log(`✅ Extracted JSON from position ${firstBrace} to ${i + 1}`);
-
-            // Verify it's valid
-            try {
-              JSON.parse(extracted);
-              return extracted;
-            } catch (e) {
-              console.log('⚠️  Extracted JSON is still invalid, continuing search...');
-              // Continue to find next possible closing brace
-            }
-          }
-        }
-      }
-    }
-
-    console.log('⚠️  Could not extract valid JSON');
+  const firstBrace = cleaned.indexOf('{');
+  if (firstBrace === -1) {
+    console.log('⚠️  No opening brace found');
     return cleaned;
   }
 
+  // 모든 가능한 '}' 위치에서 validation
+  let bestValidJSON = '';
+  let bestValidLength = 0;
+  
+  for (let endPos = firstBrace + 1; endPos < cleaned.length; endPos++) {
+    if (cleaned[endPos] === '}') {
+      const candidate = cleaned.substring(firstBrace, endPos + 1);
+      try {
+        JSON.parse(candidate);
+        // 더 긴 valid JSON을 찾음
+        if (candidate.length > bestValidLength) {
+          bestValidJSON = candidate;
+          bestValidLength = candidate.length;
+          console.log(`✅ Found valid JSON ending at position ${endPos} (length: ${candidate.length})`);
+        }
+      } catch {
+        // 이 위치는 valid JSON이 아님
+      }
+    }
+  }
+
+  if (bestValidJSON) {
+    console.log(`✅ Extracted best valid JSON (length: ${bestValidLength})`);
+    return bestValidJSON;
+  }
+
+  console.log('⚠️  Could not extract valid JSON');
+  return cleaned;
+}
   /**
    * JSON 파싱 및 구조화 (Simple approach like Part 5)
    */
