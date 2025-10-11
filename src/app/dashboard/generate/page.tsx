@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { GenerationForm } from '@/components/generation/generation-form';
 import { QuestionEditor } from '@/components/generation/question-editor';
 import { AutoEditResults } from '@/components/generation/auto-edit-results';
-import { Part6QuestionEditor } from '@/components/generation/part6-question-editor';
+import { Part6PassageEditor } from '@/components/generation/part6-passage-editor';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -49,11 +49,8 @@ export default function GeneratePage() {
   });
   const [isPart6Generating, setIsPart6Generating] = useState(false);
   const [part6GeneratedData, setPart6GeneratedData] = useState<any>(null);
-  const [editingPart6Question, setEditingPart6Question] = useState<{
-    passageIndex: number;
-    questionIndex: number;
-  } | null>(null);
-  const [editedPart6Questions, setEditedPart6Questions] = useState<Set<string>>(new Set());
+  const [editingPart6PassageIndex, setEditingPart6PassageIndex] = useState<number | null>(null);
+  const [editedPart6Passages, setEditedPart6Passages] = useState<Set<number>>(new Set());
 
   const handleGenerate = async (data: any) => {
     setIsGenerating(true);
@@ -458,7 +455,20 @@ export default function GeneratePage() {
       const result = await response.json();
       setPart6GeneratedData(result.data);
 
-      toast.success(`Successfully generated ${result.data.passages.length} passages with ${result.data.passages.reduce((sum: number, p: any) => sum + p.questions.length, 0)} questions`);
+      // Show validation and post-processing results in toast
+      const totalQuestions = result.data.passages.reduce((sum: number, p: any) => sum + p.questions.length, 0);
+      let toastMessage = `Successfully generated ${result.data.passages.length} passages with ${totalQuestions} questions`;
+
+      if (result.data.validationResult) {
+        const passRate = Math.round((result.data.validationResult.batchSummary.passedQuestions / result.data.validationResult.batchSummary.totalQuestions) * 100);
+        toastMessage += `. Validation: ${passRate}% pass rate`;
+      }
+
+      if (result.data.postProcessingResult) {
+        toastMessage += `. Translated ${result.data.postProcessingResult.summary.translatedPassages} passages to Korean and generated ${result.data.postProcessingResult.summary.explanationsGenerated} explanations`;
+      }
+
+      toast.success(toastMessage);
     } catch (error) {
       console.error('Part 6 generation error:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to generate Part 6 questions');
@@ -537,10 +547,28 @@ export default function GeneratePage() {
         date: part6Config.date,
         model: part6GeneratedData.metadata?.model,
         generatedAt: part6GeneratedData.metadata?.generatedAt,
-        totalTokens: part6GeneratedData.metadata?.totalTokens
+        totalTokens: part6GeneratedData.metadata?.totalTokens,
+        hasValidation: !!part6GeneratedData.validationResult,
+        hasPostProcessing: !!part6GeneratedData.postProcessingResult,
+        passagesTranslated: part6GeneratedData.postProcessingResult?.summary.translatedPassages || 0,
+        explanationsGenerated: part6GeneratedData.postProcessingResult?.summary.explanationsGenerated || 0
       },
-      passages: part6GeneratedData.passages,
-      rawContent: part6GeneratedData.rawContent
+      validationSummary: part6GeneratedData.validationResult ? {
+        overallPassed: part6GeneratedData.validationResult.overallPassed,
+        passRate: Math.round((part6GeneratedData.validationResult.batchSummary.passedQuestions / part6GeneratedData.validationResult.batchSummary.totalQuestions) * 100),
+        averageScore: part6GeneratedData.validationResult.batchSummary.averageScore,
+        commonIssues: part6GeneratedData.validationResult.batchSummary.commonIssues
+      } : null,
+      postProcessingSummary: part6GeneratedData.postProcessingResult ? {
+        totalPassages: part6GeneratedData.postProcessingResult.summary.totalPassages,
+        totalQuestions: part6GeneratedData.postProcessingResult.summary.totalQuestions,
+        translatedPassages: part6GeneratedData.postProcessingResult.summary.translatedPassages,
+        explanationsGenerated: part6GeneratedData.postProcessingResult.summary.explanationsGenerated
+      } : null,
+      passages: part6GeneratedData.passages, // Now contains Korean translations and generated explanations
+      rawContent: part6GeneratedData.rawContent,
+      validationResult: part6GeneratedData.validationResult,
+      postProcessingResult: part6GeneratedData.postProcessingResult
     };
 
     const dataStr = JSON.stringify(exportData, null, 2);
@@ -556,6 +584,66 @@ export default function GeneratePage() {
     URL.revokeObjectURL(url);
 
     toast.success(`Downloaded ${part6GeneratedData.passages.length} passages with ${totalQuestions} questions as ${filename}`);
+  };
+
+  const handleDownloadPart6Validation = () => {
+    if (!part6GeneratedData || !part6GeneratedData.validationResult) {
+      toast.error('No Part 6 validation results to download');
+      return;
+    }
+
+    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+    const templateName = selectedPart6Template === 'exam-16' ? 'exam-16-questions' : 'practice-4-questions';
+    const filename = `part6-validation-${templateName}-${timestamp}.json`;
+
+    const validationExportData = {
+      metadata: {
+        exportedAt: new Date().toISOString(),
+        template: selectedPart6Template,
+        mode: part6Config.mode,
+        testNumber: part6Config.testNumber,
+        date: part6Config.date,
+        totalPassages: part6GeneratedData.validationResult.batchSummary.totalPassages,
+        totalQuestions: part6GeneratedData.validationResult.batchSummary.totalQuestions
+      },
+      batchSummary: part6GeneratedData.validationResult.batchSummary,
+      overallPassed: part6GeneratedData.validationResult.overallPassed,
+      passageValidations: part6GeneratedData.validationResult.passages.map((passage: any) => ({
+        passageId: passage.passageId,
+        passageNumber: passage.passageNumber,
+        overallPassed: passage.overallPassed,
+        passageQuality: passage.passageQuality,
+        questions: passage.questions.map((q: any) => ({
+          questionId: q.questionId,
+          questionNumber: q.questionNumber,
+          passed: q.passed,
+          overallScore: q.overallScore,
+          criticalIssues: q.criticalIssues,
+          validationDetails: q.validationResult ? {
+            passageQuality: q.validationResult.validation_results.passage_quality,
+            duplicateOptions: q.validationResult.validation_results.duplicate_options,
+            correctAnswerValidity: q.validationResult.validation_results.correct_answer_validity,
+            explanationQuality: q.validationResult.validation_results.explanation_quality,
+            questionTypeAppropriate: q.validationResult.validation_results.question_type_appropriateness,
+            overallQuality: q.validationResult.validation_results.overall_quality
+          } : null
+        }))
+      }))
+    };
+
+    const dataStr = JSON.stringify(validationExportData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast.success(`Downloaded Part 6 validation results as ${filename}`);
   };
 
   const handleDownloadPart6RawJSON = () => {
@@ -595,32 +683,26 @@ export default function GeneratePage() {
     toast.success(`Downloaded raw JSON responses as ${filename}`);
   };
 
-  const handleEditPart6Question = (passageIndex: number, questionIndex: number) => {
-    setEditingPart6Question({ passageIndex, questionIndex });
+  const handleEditPart6Passage = (passageIndex: number) => {
+    setEditingPart6PassageIndex(passageIndex);
   };
 
-  const handleSavePart6EditedQuestion = (editedQuestion: any) => {
-    if (editingPart6Question === null) return;
+  const handleSavePart6EditedPassage = (editedPassage: any) => {
+    if (editingPart6PassageIndex === null) return;
 
     const updatedData = { ...part6GeneratedData };
-    const { passageIndex, questionIndex } = editingPart6Question;
-
-    updatedData.passages[passageIndex].questions[questionIndex] = {
-      ...updatedData.passages[passageIndex].questions[questionIndex],
-      ...editedQuestion
-    };
+    updatedData.passages[editingPart6PassageIndex] = editedPassage;
 
     setPart6GeneratedData(updatedData);
 
-    // Track edited questions
-    const questionKey = `${passageIndex}-${questionIndex}`;
-    setEditedPart6Questions(prev => new Set([...prev, questionKey]));
+    // Track edited passages
+    setEditedPart6Passages(prev => new Set([...prev, editingPart6PassageIndex]));
 
-    setEditingPart6Question(null);
+    setEditingPart6PassageIndex(null);
   };
 
   const handleCancelPart6Edit = () => {
-    setEditingPart6Question(null);
+    setEditingPart6PassageIndex(null);
   };
 
   return (
@@ -935,16 +1017,6 @@ export default function GeneratePage() {
         />
       )}
 
-      {/* Part 6 Question Editor Modal */}
-      {editingPart6Question !== null && part6GeneratedData && (
-        <Part6QuestionEditor
-          passage={part6GeneratedData.passages[editingPart6Question.passageIndex]}
-          questionIndex={editingPart6Question.questionIndex}
-          onSave={handleSavePart6EditedQuestion}
-          onCancel={handleCancelPart6Edit}
-          isOpen={true}
-        />
-      )}
         </TabsContent>
 
         <TabsContent value="part6" className="space-y-6">
@@ -1127,6 +1199,83 @@ export default function GeneratePage() {
 
               {/* Part 6 Generation Results */}
               {part6GeneratedData && (
+              <>
+                {/* Part 6 Validation Results Card */}
+                {part6GeneratedData.validationResult && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Shield className="h-5 w-5 text-green-500" />
+                        Part 6 Validation Results
+                      </CardTitle>
+                      <CardDescription>
+                        AI-powered quality assessment of generated passages and questions
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                          <div className="text-center p-3 bg-purple-50 rounded-lg">
+                            <div className="text-2xl font-bold text-purple-600">
+                              {part6GeneratedData.validationResult.batchSummary.totalPassages}
+                            </div>
+                            <div className="text-sm text-gray-600">Passages</div>
+                          </div>
+                          <div className="text-center p-3 bg-green-50 rounded-lg">
+                            <div className="text-2xl font-bold text-green-600">
+                              {part6GeneratedData.validationResult.batchSummary.passedQuestions}
+                            </div>
+                            <div className="text-sm text-gray-600">Passed</div>
+                          </div>
+                          <div className="text-center p-3 bg-red-50 rounded-lg">
+                            <div className="text-2xl font-bold text-red-600">
+                              {part6GeneratedData.validationResult.batchSummary.failedQuestions}
+                            </div>
+                            <div className="text-sm text-gray-600">Failed</div>
+                          </div>
+                          <div className="text-center p-3 bg-blue-50 rounded-lg">
+                            <div className="text-2xl font-bold text-blue-600">
+                              {part6GeneratedData.validationResult.batchSummary.averageScore}/10
+                            </div>
+                            <div className="text-sm text-gray-600">Avg Score</div>
+                          </div>
+                          <div className="text-center p-3 bg-orange-50 rounded-lg">
+                            <div className="text-2xl font-bold text-orange-600">
+                              {Math.round((part6GeneratedData.validationResult.batchSummary.passedQuestions / part6GeneratedData.validationResult.batchSummary.totalQuestions) * 100)}%
+                            </div>
+                            <div className="text-sm text-gray-600">Pass Rate</div>
+                          </div>
+                        </div>
+
+                        {part6GeneratedData.validationResult.batchSummary.commonIssues.length > 0 && (
+                          <div className="p-3 bg-yellow-50 rounded-lg">
+                            <h4 className="font-medium text-yellow-800 mb-2">Common Issues Found:</h4>
+                            <ul className="text-sm text-yellow-700 space-y-1">
+                              {part6GeneratedData.validationResult.batchSummary.commonIssues.map((issue: string, idx: number) => (
+                                <li key={idx}>• {issue}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-center p-4">
+                          {part6GeneratedData.validationResult.overallPassed ? (
+                            <div className="flex items-center gap-2 text-green-600">
+                              <CheckCircle2 className="h-5 w-5" />
+                              <span className="font-medium">Overall validation passed</span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 text-yellow-600">
+                              <AlertCircle className="h-5 w-5" />
+                              <span className="font-medium">Some questions need review</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
               <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -1145,9 +1294,9 @@ export default function GeneratePage() {
                       <span className="font-medium">
                         {part6GeneratedData.passages.length} passages with {part6GeneratedData.passages.reduce((sum: number, p: any) => sum + p.questions.length, 0)} questions generated successfully
                       </span>
-                      {editedPart6Questions.size > 0 && (
+                      {editedPart6Passages.size > 0 && (
                         <span className="text-sm text-blue-600 bg-blue-100 px-2 py-1 rounded">
-                          {editedPart6Questions.size} edited
+                          {editedPart6Passages.size} passage{editedPart6Passages.size > 1 ? 's' : ''} edited
                         </span>
                       )}
                     </div>
@@ -1160,43 +1309,96 @@ export default function GeneratePage() {
                         <Download className="mr-2 h-4 w-4" />
                         Download Parsed JSON
                       </Button>
+                      {part6GeneratedData.validationResult && (
+                        <Button variant="outline" onClick={handleDownloadPart6Validation}>
+                          <Shield className="mr-2 h-4 w-4" />
+                          Download Validation
+                        </Button>
+                      )}
                       <Button onClick={handleSavePart6Questions}>
                         Save to Database
                       </Button>
                     </div>
                   </div>
 
-                  {part6GeneratedData.passages.map((passage: any, idx: number) => (
-                    <div key={idx} className="border rounded-lg p-4 bg-gray-50">
+                  {part6GeneratedData.passages.map((passage: any, idx: number) => {
+                    const isPassageEdited = editedPart6Passages.has(idx);
+
+                    return (
+                    <div key={idx} className={`border rounded-lg p-4 ${isPassageEdited ? 'border-blue-300 bg-blue-50' : 'bg-gray-50'}`}>
                       <div className="mb-4">
                         <div className="flex items-center justify-between mb-2">
-                          <h3 className="font-semibold text-lg">
-                            Passage {passage.passageNumber}: Questions {passage.questionRange}
-                          </h3>
-                          <span className="text-sm text-gray-500">{passage.documentType}</span>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-lg">
+                              Passage {passage.passageNumber}: Questions {passage.questionRange}
+                            </h3>
+                            {isPassageEdited && (
+                              <span className="text-xs bg-blue-600 text-white px-2 py-1 rounded">
+                                Edited
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-gray-500">{passage.documentType}</span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleEditPart6Passage(idx)}
+                              className="text-xs"
+                            >
+                              <Edit3 className="h-3 w-3 mr-1" />
+                              Edit Passage
+                            </Button>
+                          </div>
                         </div>
                         <p className="text-sm font-medium text-gray-700 mb-2">{passage.title}</p>
-                        <div className="text-sm text-gray-600 bg-white p-3 rounded border">
-                          {passage.passageText}
+
+                        {/* English Version */}
+                        <div className="mb-3">
+                          <p className="text-xs font-semibold text-gray-500 mb-1">English (Original)</p>
+                          <div className="text-sm text-gray-600 bg-white p-3 rounded border">
+                            {passage.passageText}
+                          </div>
                         </div>
+
+                        {/* Korean Translation */}
+                        {passage.passageTextKorean && (
+                          <div>
+                            <p className="text-xs font-semibold text-gray-500 mb-1">Korean (Translation)</p>
+                            <div className="text-sm text-gray-600 bg-blue-50 p-3 rounded border border-blue-200">
+                              {passage.passageTextKorean}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-3">
                         {passage.questions.map((q: any, qIdx: number) => {
-                          const questionKey = `${idx}-${qIdx}`;
-                          const isEdited = editedPart6Questions.has(questionKey);
+                          // Find validation result for this question
+                          const questionValidation = part6GeneratedData.validationResult?.passages
+                            ?.find((p: any) => p.passageId === passage.passageId)
+                            ?.questions?.find((vq: any) => vq.questionId === q.id);
+
+                          const hasFailed = questionValidation && !questionValidation.passed;
 
                           return (
-                            <div key={qIdx} className={`bg-white p-3 rounded border ${isEdited ? 'border-blue-300 bg-blue-50' : ''}`}>
+                            <div key={qIdx} className={`bg-white p-3 rounded border ${hasFailed ? 'border-red-300 bg-red-50' : ''}`}>
                               <div className="flex items-start justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                   <span className="font-medium text-sm">
                                     Q{q.questionNumber}: {q.questionText}
                                   </span>
-                                  {isEdited && (
-                                    <span className="text-xs bg-blue-600 text-white px-2 py-1 rounded">
-                                      Edited
-                                    </span>
+                                  {questionValidation && (
+                                    <div className="flex items-center gap-1">
+                                      {questionValidation.passed ? (
+                                        <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                      ) : (
+                                        <XCircle className="h-4 w-4 text-red-500" />
+                                      )}
+                                      <span className={`text-xs ${questionValidation.passed ? 'text-green-600' : 'text-red-600'}`}>
+                                        Score: {questionValidation.overallScore}/10
+                                      </span>
+                                    </div>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -1207,15 +1409,6 @@ export default function GeneratePage() {
                                   }`}>
                                     {q.questionType}
                                   </span>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => handleEditPart6Question(idx, qIdx)}
-                                    className="text-xs h-7"
-                                  >
-                                    <Edit3 className="h-3 w-3 mr-1" />
-                                    Edit
-                                  </Button>
                                 </div>
                               </div>
                             <div className="space-y-1 mb-2">
@@ -1232,18 +1425,32 @@ export default function GeneratePage() {
                                 </div>
                               ))}
                             </div>
-                              <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded">
+                              <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded mb-2">
                                 <strong>Explanation:</strong> {q.explanation}
                               </div>
+
+                              {/* Validation Issues */}
+                              {questionValidation && questionValidation.criticalIssues && questionValidation.criticalIssues.length > 0 && (
+                                <div className="text-xs text-red-600 bg-red-50 p-2 rounded border border-red-200">
+                                  <strong>❌ Validation Issues:</strong>
+                                  <ul className="mt-1 ml-4 list-disc">
+                                    {questionValidation.criticalIssues.map((issue: string, issueIdx: number) => (
+                                      <li key={issueIdx}>{issue}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </CardContent>
               </Card>
+              </>
               )}
             </>
           ) : (
@@ -1280,6 +1487,16 @@ export default function GeneratePage() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Part 6 Passage Editor Modal - Placed outside Tabs so it renders on top */}
+      {editingPart6PassageIndex !== null && part6GeneratedData && (
+        <Part6PassageEditor
+          passage={part6GeneratedData.passages[editingPart6PassageIndex]}
+          onSave={handleSavePart6EditedPassage}
+          onCancel={handleCancelPart6Edit}
+          isOpen={true}
+        />
+      )}
     </div>
   );
 }

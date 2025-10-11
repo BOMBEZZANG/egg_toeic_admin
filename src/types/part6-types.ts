@@ -13,8 +13,8 @@ export interface Part6Passage {
   passageNumber: number;          // 1-4 (시험지 내 passage 순서)
   
   // Passage 내용
-  passageText: string;            // 지문 본문 (빈칸 포함)
-  passageTranslation?: string;    // 한글 번역 (선택)
+  passageText: string;            // 지문 본문 (빈칸 포함) - English
+  passageTextKorean?: string;     // 한글 번역 (빈칸 포함) - Korean
   
   // Passage 메타데이터
   documentType: string;           // "email", "letter", "memo", "notice", "article" 등

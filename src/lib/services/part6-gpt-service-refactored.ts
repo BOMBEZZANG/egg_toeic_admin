@@ -12,7 +12,14 @@ const MODEL_ID = "ft:gpt-4.1-2025-04-14:personal:egg-toeic-part6-v2:COINB2Yx";
 /**
  * TOEIC Part 6 문제 생성을 위한 시스템 프롬프트
  */
-const SYSTEM_PROMPT = `You are an expert TOEIC Part 6 question generator. When given a topic and document type, you create a complete TOEIC Part 6 passage with exactly 4 questions (numbered consecutively). Each passage should be 100-200 words and include a mix of grammar, vocabulary, and sentence insertion questions. Provide the passage with blanks (___131___, ___132___, etc.), followed by all 4 questions with multiple choice options (A, B, C, D), correct answers, and detailed explanations.`;
+const SYSTEM_PROMPT = `You are an expert TOEIC Part 6 question generator. When given a topic and document type, you create a complete TOEIC Part 6 passage with exactly 4 questions (numbered consecutively). Each passage should be 100-200 words and include a mix of grammar, vocabulary, and sentence insertion questions.
+
+IMPORTANT QUESTION TYPE REQUIREMENTS:
+- EXACTLY 1 sentence-insertion question per passage (no more, no less)
+- The remaining 3 questions should be a mix of grammar and vocabulary questions
+- Sentence-insertion questions test the ability to choose a complete sentence that fits logically into the passage
+
+Provide the passage with blanks (___131___, ___132___, etc.), followed by all 4 questions with multiple choice options (A, B, C, D), correct answers, and detailed explanations.`;
 
 /**
  * TOEIC Part 6 문제 생성 요청 인터페이스
@@ -103,12 +110,13 @@ export class Part6GPTService {
     } = request;
 
     // 사용자 프롬프트 생성 (Python 코드와 동일)
-    const userPrompt = 
+    const userPrompt =
       `Create a TOEIC Part 6 passage (questions ${startQuestionNum}-${startQuestionNum + 3}) ` +
       `in the format of a ${documentType}. Topic: ${topic}. ` +
       `Difficulty level: ${difficulty}. ` +
       `Include the passage with 4 numbered blanks and provide all 4 questions ` +
-      `with multiple choice answers and explanations.`;
+      `with multiple choice answers and explanations. ` +
+      `REMEMBER: Include EXACTLY 1 sentence-insertion question and 3 grammar/vocabulary questions.`;
 
     try {
       console.log(`\n🔄 Generating TOEIC Part 6...`);
@@ -244,10 +252,10 @@ export class Part6GPTService {
     date?: string
   ): Part6Passage | null {
     try {
-      // Passage ID 생성
+      // Passage ID 생성 (Part6_ prefix 추가)
       const passageId = mode === 'exam'
-        ? `EXAM_T${testNumber}_P6_PASSAGE_${passageNumber}`
-        : `PRAC_${date?.replace(/-/g, '_')}_P6_PASSAGE_${passageNumber}`;
+        ? `Part6_EXAM_T${testNumber}_P6_PASSAGE_${passageNumber}`
+        : `Part6_PRAC_${date?.replace(/-/g, '_')}_P6_PASSAGE_${passageNumber}`;
 
       // 시작 문제 번호 계산
       const startQuestionNum = 131 + (passageNumber - 1) * 4;
@@ -275,8 +283,8 @@ export class Part6GPTService {
       for (let i = 0; i < 4; i++) {
         const questionNum = startQuestionNum + i;
         const questionId = mode === 'exam'
-          ? `EXAM_T${testNumber}_P6_Q${questionNum}`
-          : `PRAC_${date?.replace(/-/g, '_')}_Q${questionNum}`;
+          ? `Part6_EXAM_T${testNumber}_P6_Q${questionNum}`
+          : `Part6_PRAC_${date?.replace(/-/g, '_')}_Q${questionNum}`;
 
         // 전체 문제 블록 추출 (Question X부터 다음 Question 또는 구분선까지)
         const questionBlockPattern = new RegExp(
