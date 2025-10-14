@@ -6,7 +6,7 @@ export const questionSchema = z.object({
   options: z.array(z.string().min(1, 'Option cannot be empty')).length(4, 'Must have exactly 4 options'),
   correctAnswerIndex: z.number().min(0).max(3, 'Correct answer must be between 0-3'),
   difficultyLevel: z.number().min(1).max(3), // Changed from enum to number
-  questionType: z.enum(['grammar', 'vocabulary']), // Keep as enum, we'll map 'mixed' in GPT service
+  questionType: z.enum(['grammar', 'vocabulary', 'sentence-insertion']), // Include Part 6 sentence-insertion type
   explanation: z.string().min(10, 'Explanation must be at least 10 characters'), // Reduced min length
   grammarPoint: z.string().optional(),
   tags: z.array(z.string()).default([]), // Made optional with default empty array
@@ -14,6 +14,15 @@ export const questionSchema = z.object({
   // GPT-specific fields that might be present
   questionNumber: z.number().optional(),
   questionCategory: z.string().optional(),
+
+  // Part 6 specific fields (optional - only present for Part 6 questions)
+  passageId: z.string().optional(),
+  passageNumber: z.number().optional(),
+  passageText: z.string().optional(),
+  passageTextKorean: z.string().optional(),
+  passageTitle: z.string().optional(),
+  documentType: z.string().optional(),
+  correctAnswer: z.string().optional(),
 
   // Conditional fields
   testNumber: z.number().positive().optional(),

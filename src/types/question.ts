@@ -1,11 +1,12 @@
 export interface Question {
   id: string;
   mode: 'exam' | 'practice';
+  part: 'part5' | 'part6'; // TOEIC Part type (auto-detected from ID)
   questionText: string;
   options: string[];
   correctAnswerIndex: number;
   difficultyLevel: 1 | 2 | 3;
-  questionType: 'grammar' | 'vocabulary';
+  questionType: 'grammar' | 'vocabulary' | 'sentence-insertion'; // Added sentence-insertion for Part 6
   grammarPoint?: string;
   explanation: string;
   tags: string[];
@@ -16,6 +17,14 @@ export interface Question {
 
   // Practice specific
   date?: string;
+
+  // Part 6 specific fields
+  passageId?: string;
+  passageNumber?: number;
+  passageText?: string;
+  passageTextKorean?: string;
+  passageTitle?: string;
+  documentType?: string;
 
   // Metadata
   status: 'draft' | 'in_review' | 'approved' | 'published';
@@ -78,7 +87,7 @@ export interface QuestionFormData {
   options: [string, string, string, string];
   correctAnswerIndex: number;
   difficultyLevel: 1 | 2 | 3;
-  questionType: 'grammar' | 'vocabulary';
+  questionType: 'grammar' | 'vocabulary' | 'sentence-insertion';
   grammarPoint?: string;
   explanation: string;
   tags: string[];

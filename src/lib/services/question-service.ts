@@ -13,96 +13,41 @@ export class QuestionService {
     }
 
     try {
-      // If no mode filter is specified, query both collections
+      // If no mode filter is specified, query all collections (Part 5 + Part 6)
       if (!filters.mode) {
-        const [examSnapshot, practiceSnapshot] = await Promise.all([
+        const [examSnapshot, practiceSnapshot, part6ExamSnapshot, part6PracticeSnapshot] = await Promise.all([
           this.db.collection('examQuestions').get(),
-          this.db.collection('practiceQuestions').get()
+          this.db.collection('practiceQuestions').get(),
+          this.db.collection('part6examQuestions').get(),
+          this.db.collection('part6practiceQuestions').get()
         ]);
 
-        const examQuestions = examSnapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            ...data,
-            // Convert Firestore objects back to arrays
-            options: Array.isArray(data.options) ? data.options : Object.values(data.options || {}),
-            tags: Array.isArray(data.tags) ? data.tags : Object.values(data.tags || {}),
-            createdAt: data.createdAt?.toDate(),
-            updatedAt: data.updatedAt?.toDate(),
-            publishedAt: data.publishedAt?.toDate(),
-          } as Question;
-        });
+        const examQuestions = examSnapshot.docs.map(doc => this.mapDocToQuestion(doc));
 
-        const practiceQuestions = practiceSnapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            ...data,
-            // Convert Firestore objects back to arrays
-            options: Array.isArray(data.options) ? data.options : Object.values(data.options || {}),
-            tags: Array.isArray(data.tags) ? data.tags : Object.values(data.tags || {}),
-            createdAt: data.createdAt?.toDate(),
-            updatedAt: data.updatedAt?.toDate(),
-            publishedAt: data.publishedAt?.toDate(),
-          } as Question;
-        });
+        const practiceQuestions = practiceSnapshot.docs.map(doc => this.mapDocToQuestion(doc));
+        const part6ExamQuestions = part6ExamSnapshot.docs.map(doc => this.mapDocToQuestion(doc));
+        const part6PracticeQuestions = part6PracticeSnapshot.docs.map(doc => this.mapDocToQuestion(doc));
 
-        const allQuestions = [...examQuestions, ...practiceQuestions];
+        const allQuestions = [...examQuestions, ...practiceQuestions, ...part6ExamQuestions, ...part6PracticeQuestions];
 
         // Apply filters in memory
         return this.applyFiltersInMemory(allQuestions, filters);
       }
 
-      // Query specific collection based on mode
-      const collection = filters.mode === 'exam' ? 'examQuestions' : 'practiceQuestions';
-      let query: any = this.db.collection(collection);
+      // Query both Part 5 and Part 6 collections for the specified mode
+      const part5Collection = filters.mode === 'exam' ? 'examQuestions' : 'practiceQuestions';
+      const part6Collection = filters.mode === 'exam' ? 'part6examQuestions' : 'part6practiceQuestions';
 
-      // Apply status filter
-      if (filters.status) {
-        query = query.where('status', '==', filters.status);
-      }
+      // Query both collections in parallel
+      const [part5Snapshot, part6Snapshot] = await Promise.all([
+        this.buildQuery(this.db.collection(part5Collection), filters).get(),
+        this.buildQuery(this.db.collection(part6Collection), filters).get()
+      ]);
 
-      // Apply difficulty level filter
-      if (filters.difficultyLevel) {
-        query = query.where('difficultyLevel', '==', filters.difficultyLevel);
-      }
-
-      // Apply question type filter
-      if (filters.questionType) {
-        query = query.where('questionType', '==', filters.questionType);
-      }
-
-      // Apply tags filter (array-contains for any of the tags)
-      if (filters.tags && filters.tags.length > 0) {
-        query = query.where('tags', 'array-contains-any', filters.tags);
-      }
-
-      // Apply ordering and pagination
-      query = query.orderBy('updatedAt', 'desc');
-
-      if (filters.offset) {
-        query = query.offset(filters.offset);
-      }
-
-      if (filters.limit) {
-        query = query.limit(filters.limit);
-      }
-
-      const snapshot = await query.get();
-      const questions = snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          id: doc.id,
-          ...data,
-          // Convert Firestore objects back to arrays
-          options: Array.isArray(data.options) ? data.options : Object.values(data.options || {}),
-          tags: Array.isArray(data.tags) ? data.tags : Object.values(data.tags || {}),
-          createdAt: data.createdAt?.toDate(),
-          updatedAt: data.updatedAt?.toDate(),
-          publishedAt: data.publishedAt?.toDate(),
-        } as Question;
-      });
+      const questions = [
+        ...part5Snapshot.docs.map(doc => this.mapDocToQuestion(doc)),
+        ...part6Snapshot.docs.map(doc => this.mapDocToQuestion(doc))
+      ];
 
       // Apply search filter in memory (since Firestore doesn't support full-text search)
       if (filters.search) {
@@ -121,6 +66,65 @@ export class QuestionService {
     }
   }
 
+  // Helper method to build query with filters
+  private buildQuery(query: any, filters: FilterOptions): any {
+    let builtQuery = query;
+
+    // Apply status filter
+    if (filters.status) {
+      builtQuery = builtQuery.where('status', '==', filters.status);
+    }
+
+    // Apply difficulty level filter
+    if (filters.difficultyLevel) {
+      builtQuery = builtQuery.where('difficultyLevel', '==', filters.difficultyLevel);
+    }
+
+    // Apply question type filter
+    if (filters.questionType) {
+      builtQuery = builtQuery.where('questionType', '==', filters.questionType);
+    }
+
+    // Apply tags filter (array-contains for any of the tags)
+    if (filters.tags && filters.tags.length > 0) {
+      builtQuery = builtQuery.where('tags', 'array-contains-any', filters.tags);
+    }
+
+    // Apply ordering and pagination
+    builtQuery = builtQuery.orderBy('updatedAt', 'desc');
+
+    if (filters.offset) {
+      builtQuery = builtQuery.offset(filters.offset);
+    }
+
+    if (filters.limit) {
+      builtQuery = builtQuery.limit(filters.limit);
+    }
+
+    return builtQuery;
+  }
+
+  // Helper method to map Firestore document to Question object
+  private mapDocToQuestion(doc: any): Question {
+    const data = doc.data();
+    const id = doc.id;
+
+    // Auto-detect part based on ID prefix
+    const part = id.startsWith('Part6_') ? 'part6' : 'part5';
+
+    return {
+      id,
+      ...data,
+      part, // Add part field based on ID
+      // Convert Firestore objects back to arrays
+      options: Array.isArray(data.options) ? data.options : Object.values(data.options || {}),
+      tags: Array.isArray(data.tags) ? data.tags : Object.values(data.tags || {}),
+      createdAt: data.createdAt?.toDate(),
+      updatedAt: data.updatedAt?.toDate(),
+      publishedAt: data.publishedAt?.toDate(),
+    } as Question;
+  }
+
   async getQuestion(id: string): Promise<Question | null> {
     // Return mock data if Firebase is not configured
     if (this.useMockData || !this.db) {
@@ -130,7 +134,16 @@ export class QuestionService {
 
     try {
       // Determine collection based on ID format
-      const collection = id.startsWith('EXAM_') ? 'examQuestions' : 'practiceQuestions';
+      let collection: string;
+      if (id.startsWith('Part6_EXAM_')) {
+        collection = 'part6examQuestions';
+      } else if (id.startsWith('Part6_PRAC_')) {
+        collection = 'part6practiceQuestions';
+      } else if (id.startsWith('EXAM_')) {
+        collection = 'examQuestions';
+      } else {
+        collection = 'practiceQuestions';
+      }
 
       const doc = await this.db.collection(collection).doc(id).get();
 
@@ -138,13 +151,8 @@ export class QuestionService {
         return null;
       }
 
-      return {
-        id: doc.id,
-        ...doc.data(),
-        createdAt: doc.data()?.createdAt?.toDate(),
-        updatedAt: doc.data()?.updatedAt?.toDate(),
-        publishedAt: doc.data()?.publishedAt?.toDate(),
-      } as Question;
+      // Use mapDocToQuestion helper to include 'part' field
+      return this.mapDocToQuestion(doc);
     } catch (error) {
       console.error('Error fetching question:', error);
       throw new Error('Failed to fetch question');
@@ -199,8 +207,17 @@ export class QuestionService {
     }
 
     try {
-      // Determine collection
-      const collection = id.startsWith('EXAM_') ? 'examQuestions' : 'practiceQuestions';
+      // Determine collection based on ID format
+      let collection: string;
+      if (id.startsWith('Part6_EXAM_')) {
+        collection = 'part6examQuestions';
+      } else if (id.startsWith('Part6_PRAC_')) {
+        collection = 'part6practiceQuestions';
+      } else if (id.startsWith('EXAM_')) {
+        collection = 'examQuestions';
+      } else {
+        collection = 'practiceQuestions';
+      }
 
       // Get current version
       const doc = await this.db.collection(collection).doc(id).get();
@@ -236,8 +253,17 @@ export class QuestionService {
     }
 
     try {
-      // Determine collection
-      const collection = id.startsWith('EXAM_') ? 'examQuestions' : 'practiceQuestions';
+      // Determine collection based on ID format
+      let collection: string;
+      if (id.startsWith('Part6_EXAM_')) {
+        collection = 'part6examQuestions';
+      } else if (id.startsWith('Part6_PRAC_')) {
+        collection = 'part6practiceQuestions';
+      } else if (id.startsWith('EXAM_')) {
+        collection = 'examQuestions';
+      } else {
+        collection = 'practiceQuestions';
+      }
 
       // Get current version for history
       const doc = await this.db.collection(collection).doc(id).get();
@@ -315,11 +341,21 @@ export class QuestionService {
         // Validate each question
         const validatedData = questionSchema.parse(question);
 
-        // Generate ID and determine collection
-        const id = this.generateQuestionId(question, i);
-        const collection = question.mode === 'exam' ? 'examQuestions' : 'practiceQuestions';
+        // Detect Part 6 questions and preserve their IDs
+        const isPart6 = question.id && question.id.startsWith('Part6_');
 
-        console.log(`Generated ID for question ${i + 1}: ${id} (${question.difficultyLevel}-${question.questionType})`);
+        // Generate ID or use existing Part 6 ID
+        const id = isPart6 ? question.id : this.generateQuestionId(question, i);
+
+        // Determine collection based on Part and mode
+        let collection: string;
+        if (isPart6) {
+          collection = question.mode === 'exam' ? 'part6examQuestions' : 'part6practiceQuestions';
+        } else {
+          collection = question.mode === 'exam' ? 'examQuestions' : 'practiceQuestions';
+        }
+
+        console.log(`${isPart6 ? 'Using existing' : 'Generated'} ID for question ${i + 1}: ${id} (${question.difficultyLevel}-${question.questionType}, collection: ${collection})`);
 
         // Prepare question data and remove undefined values
         const questionData = this.cleanDataForFirestore({
@@ -330,6 +366,16 @@ export class QuestionService {
           version: 1,
           status: 'published', // Changed from 'draft' to 'published' for Flutter app
         });
+
+        // Log Part 6 specific fields to verify they're being saved
+        if (isPart6) {
+          console.log(`  📦 Part 6 fields for ${id}:`, {
+            passageId: questionData.passageId,
+            passageNumber: questionData.passageNumber,
+            hasPassageText: !!questionData.passageText,
+            passageTextLength: questionData.passageText?.length
+          });
+        }
 
         // Add to batch
         batch.set(this.db.collection(collection).doc(id), questionData);
@@ -418,9 +464,21 @@ export class QuestionService {
     // Generate metadata for practice questions
     for (const [date, practiceQuestions] of practiceQuestionsByDate) {
       try {
-        console.log(`🔄 Generating metadata for practice date: ${date} with ${practiceQuestions.length} questions`);
-        await metadataAdminService.uploadPracticeSetWithMetadata(date, practiceQuestions);
-        console.log(`✅ Successfully generated metadata for practice date: ${date}`);
+        // Detect if these are Part6 practice questions
+        const isPart6Practice = practiceQuestions.length > 0 &&
+                                practiceQuestions[0].id.startsWith('Part6_PRAC_');
+
+        console.log(`🔄 Generating metadata for ${isPart6Practice ? 'Part6' : 'Part5'} practice date: ${date} with ${practiceQuestions.length} questions`);
+
+        if (isPart6Practice) {
+          // Use Part6-specific metadata function
+          await metadataAdminService.uploadPart6PracticeSetWithMetadata(date, practiceQuestions);
+        } else {
+          // Use Part5 metadata function
+          await metadataAdminService.uploadPracticeSetWithMetadata(date, practiceQuestions);
+        }
+
+        console.log(`✅ Successfully generated ${isPart6Practice ? 'Part6' : 'Part5'} metadata for practice date: ${date}`);
       } catch (error) {
         console.error(`❌ Failed to generate metadata for practice date ${date}:`, error);
       }
@@ -599,6 +657,7 @@ export class QuestionService {
       {
         id: 'EXAM_T1_L2_GRAM_Q001',
         mode: 'exam',
+        part: 'part5',
         questionText: 'Choose the correct form of the verb to complete the sentence: "She _____ to the store yesterday."',
         options: ['go', 'goes', 'went', 'going'],
         correctAnswerIndex: 2,
@@ -619,6 +678,7 @@ export class QuestionService {
       {
         id: 'EXAM_T1_L1_VOC_Q002',
         mode: 'exam',
+        part: 'part5',
         questionText: 'What does "collaborate" mean?',
         options: ['to compete', 'to work together', 'to separate', 'to ignore'],
         correctAnswerIndex: 1,
@@ -637,6 +697,7 @@ export class QuestionService {
       {
         id: 'PRAC_2024_01_20_Q003',
         mode: 'practice',
+        part: 'part5',
         questionText: 'Complete the sentence: "The meeting has been _____ until next week."',
         options: ['postponed', 'advanced', 'cancelled', 'shortened'],
         correctAnswerIndex: 0,
@@ -655,6 +716,7 @@ export class QuestionService {
       {
         id: 'PRAC_2024_01_21_Q004',
         mode: 'practice',
+        part: 'part5',
         questionText: 'Which sentence is grammatically correct?',
         options: [
           'He don\'t like coffee.',

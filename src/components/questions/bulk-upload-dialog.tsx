@@ -54,11 +54,11 @@ import {
 } from '@/types/bulk-upload';
 
 const uploadOptionsSchema = z.object({
-  skipDuplicates: z.boolean().default(true),
-  skipErrors: z.boolean().default(false),
-  defaultStatus: z.enum(['draft', 'in_review', 'approved', 'published']).default('draft'),
-  defaultMode: z.enum(['exam', 'practice']).default('exam'),
-  defaultDifficulty: z.number().min(1).max(5).default(1),
+  skipDuplicates: z.boolean(),
+  skipErrors: z.boolean(),
+  defaultStatus: z.enum(['draft', 'in_review', 'approved', 'published']),
+  defaultMode: z.enum(['exam', 'practice']),
+  defaultDifficulty: z.number().min(1).max(5),
   testNumber: z.number().optional(),
   tags: z.string().optional(),
 });
@@ -98,9 +98,9 @@ export function BulkUploadDialog({ open, onOpenChange, onUploadComplete }: BulkU
     if (!file) return;
 
     // Validate file type
-    const extension = '.' + file.name.split('.').pop()?.toLowerCase();
+    const extension = ('.' + file.name.split('.').pop()?.toLowerCase()) as string;
     const isSupported = Object.values(SUPPORTED_FILE_TYPES).some(types =>
-      types.includes(extension as any)
+      Array.isArray(types) && types.includes(extension)
     );
 
     if (!isSupported) {

@@ -49,12 +49,15 @@ export class MetadataAdminService {
 
     questions.forEach(q => {
       const levelKey = `level${q.difficultyLevel}` as 'level1' | 'level2';
-      const questionType = q.questionType as 'vocabulary' | 'grammar';
+      const questionType = q.questionType as 'vocabulary' | 'grammar' | 'sentence-insertion';
 
       if (stats[levelKey]) {
         stats[levelKey].total++;
-        if (stats[levelKey][questionType] !== undefined) {
-          stats[levelKey][questionType]++;
+        // Count sentence-insertion as grammar for metadata purposes
+        if (questionType === 'sentence-insertion' || questionType === 'grammar') {
+          stats[levelKey].grammar++;
+        } else if (questionType === 'vocabulary') {
+          stats[levelKey].vocabulary++;
         }
       }
     });
@@ -205,7 +208,10 @@ export class MetadataAdminService {
 
       questions.forEach(q => {
         const levelKey = `level${q.difficultyLevel}` as 'level1' | 'level2';
-        const typeKey = q.questionType as 'vocabulary' | 'grammar';
+        const questionType = q.questionType as 'vocabulary' | 'grammar' | 'sentence-insertion';
+
+        // Count sentence-insertion as grammar for metadata purposes
+        const typeKey = (questionType === 'sentence-insertion' ? 'grammar' : questionType) as 'vocabulary' | 'grammar';
 
         if (sections[typeKey] && sections[typeKey][levelKey]) {
           sections[typeKey][levelKey].count++;
@@ -342,6 +348,143 @@ export class MetadataAdminService {
       hash = hash & hash;
     }
     return hash.toString(36);
+  }
+
+  /**
+   * Upload Part6 practice set with metadata
+   * @param date Date in YYYY-MM-DD format
+   * @param questions Array of Part6 practice questions
+   */
+  async uploadPart6PracticeSetWithMetadata(date: string, questions: any[]): Promise<void> {
+    console.log(`🔍 MetadataAdminService: uploadPart6PracticeSetWithMetadata called`);
+    console.log(`- Date: ${date}`);
+    console.log(`- Questions count: ${questions.length}`);
+    console.log(`- DB available: ${!!this.db}`);
+
+    if (!this.db) {
+      console.error('❌ Admin DB not available for metadata generation');
+      throw new Error('Firebase Admin DB not configured');
+    }
+
+    try {
+      const batch = this.db.batch();
+
+      // Create daily metadata for Part6 practice
+      const dailyMetadata = {
+        date,
+        totalQuestions: questions.length,
+        questionIds: questions.map(q => q.id),
+        version: '1.0.0',
+        lastUpdated: new Date(),
+        createdAt: new Date(),
+        checksum: this.generateChecksum({ date, questions: questions.length }),
+      };
+
+      // Store daily metadata at metadata/part6_practice/daily/{date}
+      const dailyRef = this.db.collection('metadata').doc('part6_practice').collection('daily').doc(date);
+
+      console.log(`🔧 Creating Part6 practice daily metadata for ${date} with ${questions.length} questionIds:`, questions.map(q => q.id));
+
+      batch.set(dailyRef, dailyMetadata);
+
+      // Update Part6 practice summary at metadata/part6_practice
+      const summaryRef = this.db.collection('metadata').doc('part6_practice');
+      const summaryDoc = await summaryRef.get();
+
+      if (summaryDoc.exists) {
+        const currentSummary = summaryDoc.data() as any;
+
+        batch.update(summaryRef, {
+          totalQuestions: (currentSummary.totalQuestions || 0) + questions.length,
+          totalSets: (currentSummary.totalSets || 0) + 1,
+          availableDates: [...new Set([...(currentSummary.availableDates || []), date])].sort(),
+          lastUpdatedDate: date,
+          lastUpdated: new Date(),
+        });
+      } else {
+        const summaryMetadata = {
+          totalQuestions: questions.length,
+          totalSets: 1,
+          availableDates: [date],
+          lastUpdatedDate: date,
+          version: '1.0.0',
+          lastUpdated: new Date(),
+          createdAt: new Date(),
+        };
+
+        batch.set(summaryRef, summaryMetadata);
+      }
+
+      await batch.commit();
+      console.log(`✅ Generated Part6 practice metadata for date: ${date}`);
+      console.log(`🔢 Question IDs stored:`, questions.map(q => q.id));
+    } catch (error) {
+      console.error('Error generating Part6 practice metadata:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Scan part6practiceQuestions collection and generate metadata for all dates
+   */
+  async generatePart6PracticeMetadataFromExisting(): Promise<void> {
+    console.log('🔍 Scanning part6practiceQuestions collection to generate metadata...');
+
+    if (!this.db) {
+      throw new Error('Firebase Admin DB not configured');
+    }
+
+    try {
+      // Fetch all Part6 practice questions
+      const snapshot = await this.db.collection('part6practiceQuestions')
+        .where('status', '==', 'published')
+        .get();
+
+      console.log(`📚 Found ${snapshot.docs.length} Part6 practice questions`);
+
+      // Group questions by date extracted from ID (e.g., Part6_PRAC_2025_10_13_Q131)
+      const questionsByDate = new Map<string, any[]>();
+
+      snapshot.docs.forEach(doc => {
+        const question = { id: doc.id, ...doc.data() };
+
+        // Extract date from ID format: Part6_PRAC_2025_10_13_Q131
+        const match = question.id.match(/Part6_PRAC_(\d{4})_(\d{2})_(\d{2})_/);
+        if (match) {
+          const [_, year, month, day] = match;
+          const date = `${year}-${month}-${day}`;
+
+          if (!questionsByDate.has(date)) {
+            questionsByDate.set(date, []);
+          }
+          questionsByDate.get(date)!.push(question);
+        } else {
+          console.warn(`⚠️ Could not extract date from question ID: ${question.id}`);
+        }
+      });
+
+      console.log(`📅 Found questions for ${questionsByDate.size} dates`);
+
+      // Generate metadata for each date
+      for (const [date, questions] of questionsByDate.entries()) {
+        console.log(`\n📝 Processing ${date}: ${questions.length} questions`);
+        await this.uploadPart6PracticeSetWithMetadata(date, questions);
+      }
+
+      console.log('\n✅ Part6 practice metadata generation complete!');
+      console.log(`📊 Summary:`);
+      console.log(`  - Total dates: ${questionsByDate.size}`);
+      console.log(`  - Total questions: ${snapshot.docs.length}`);
+
+      // Show dates processed
+      const dates = Array.from(questionsByDate.keys()).sort();
+      console.log(`  - Date range: ${dates[0]} to ${dates[dates.length - 1]}`);
+      console.log(`  - Dates processed:`, dates);
+
+    } catch (error) {
+      console.error('❌ Error generating Part6 practice metadata:', error);
+      throw error;
+    }
   }
 }
 

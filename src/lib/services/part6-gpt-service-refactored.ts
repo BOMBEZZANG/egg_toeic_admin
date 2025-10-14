@@ -12,14 +12,27 @@ const MODEL_ID = "ft:gpt-4.1-2025-04-14:personal:egg-toeic-part6-v2:COINB2Yx";
 /**
  * TOEIC Part 6 문제 생성을 위한 시스템 프롬프트
  */
-const SYSTEM_PROMPT = `You are an expert TOEIC Part 6 question generator. When given a topic and document type, you create a complete TOEIC Part 6 passage with exactly 4 questions (numbered consecutively). Each passage should be 100-200 words and include a mix of grammar, vocabulary, and sentence insertion questions.
+const SYSTEM_PROMPT = `You are an expert TOEIC Part 6 question generator. When given a topic and document type, you create a complete TOEIC Part 6 passage with exactly 4 questions (numbered consecutively). Each passage should be 100-200 words.
 
-IMPORTANT QUESTION TYPE REQUIREMENTS:
-- EXACTLY 1 sentence-insertion question per passage (no more, no less)
-- The remaining 3 questions should be a mix of grammar and vocabulary questions
-- Sentence-insertion questions test the ability to choose a complete sentence that fits logically into the passage
+CRITICAL QUESTION TYPE REQUIREMENTS (MUST FOLLOW EXACTLY):
+**Each passage MUST have EXACTLY this structure:**
+- Question 1: Grammar OR Vocabulary question (word/phrase insertion)
+- Question 2: Grammar OR Vocabulary question (word/phrase insertion)
+- Question 3: Grammar OR Vocabulary question (word/phrase insertion)
+- Question 4: SENTENCE-INSERTION question (complete sentence insertion)
 
-Provide the passage with blanks (___131___, ___132___, etc.), followed by all 4 questions with multiple choice options (A, B, C, D), correct answers, and detailed explanations.`;
+**SENTENCE-INSERTION RULES:**
+- ALWAYS place the sentence-insertion question as the LAST question (Question 4) in every passage
+- NEVER place sentence-insertion as Question 1, 2, or 3
+- The sentence-insertion question tests the ability to choose a complete sentence that fits logically into the passage
+- All 4 options for sentence-insertion must be COMPLETE sentences, not just words or phrases
+
+**GRAMMAR/VOCABULARY RULES:**
+- Questions 1, 2, 3 must be grammar or vocabulary questions
+- These test word/phrase choice, verb tense, prepositions, conjunctions, etc.
+- All 4 options should be single words or short phrases
+
+Provide the passage with 4 numbered blanks (___131___, ___132___, etc.), followed by all 4 questions with multiple choice options (A, B, C, D), correct answers, and detailed explanations.`;
 
 /**
  * TOEIC Part 6 문제 생성 요청 인터페이스
@@ -116,7 +129,10 @@ export class Part6GPTService {
       `Difficulty level: ${difficulty}. ` +
       `Include the passage with 4 numbered blanks and provide all 4 questions ` +
       `with multiple choice answers and explanations. ` +
-      `REMEMBER: Include EXACTLY 1 sentence-insertion question and 3 grammar/vocabulary questions.`;
+      `\n\n**CRITICAL REQUIREMENTS:**\n` +
+      `- Questions ${startQuestionNum}, ${startQuestionNum + 1}, ${startQuestionNum + 2}: Grammar OR Vocabulary questions (word/phrase insertion)\n` +
+      `- Question ${startQuestionNum + 3} (LAST QUESTION): SENTENCE-INSERTION question (complete sentence insertion)\n` +
+      `\nThe 4th question MUST be sentence-insertion with complete sentence options, NOT words or phrases.`;
 
     try {
       console.log(`\n🔄 Generating TOEIC Part 6...`);

@@ -87,6 +87,7 @@ export async function PUT(request: NextRequest) {
     const processedQuestions = questions.map((q: GeneratedQuestion) => {
       const baseQuestion = {
         mode,
+        part: 'part5' as const, // Part 5 questions
         questionText: q.questionText,
         options: q.options,
         correctAnswerIndex: q.correctAnswerIndex,

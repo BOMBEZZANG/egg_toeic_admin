@@ -73,6 +73,7 @@ export default function QuestionsPage() {
   const [copyText, setCopyText] = useState('');
   const [copyTitle, setCopyTitle] = useState('');
   const [selectedQuestions, setSelectedQuestions] = useState<Set<string>>(new Set());
+  const [selectedPassages, setSelectedPassages] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetchQuestions();
@@ -109,6 +110,41 @@ export default function QuestionsPage() {
     const matchesPart = filterPart === 'all' || question.part === filterPart;
 
     return matchesSearch && matchesMode && matchesStatus && matchesLevel && matchesType && matchesPart;
+  });
+
+  // Separate Part 5 and Part 6 questions
+  const part5Questions = filteredQuestions.filter(q => q.part === 'part5');
+  const part6Questions = filteredQuestions.filter(q => q.part === 'part6');
+
+  // Debug: Log Part 6 questions to check passageId
+  console.log('Part 6 Questions:', part6Questions.map(q => ({
+    id: q.id,
+    questionNumber: q.questionNumber,
+    passageId: q.passageId,
+    passageNumber: q.passageNumber,
+    hasPassageText: !!q.passageText,
+    passageTextLength: q.passageText?.length
+  })));
+
+  // Group Part 6 questions by passageId
+  const part6Passages = part6Questions.reduce((acc, question) => {
+    const passageId = question.passageId || `passage_${question.passageNumber || 'unknown'}`;
+    if (!acc[passageId]) {
+      acc[passageId] = [];
+    }
+    acc[passageId].push(question);
+    return acc;
+  }, {} as Record<string, Question[]>);
+
+  console.log('Grouped Part 6 Passages:', Object.entries(part6Passages).map(([id, questions]) => ({
+    passageId: id,
+    questionCount: questions.length,
+    questionNumbers: questions.map(q => q.questionNumber)
+  })));
+
+  // Sort questions within each passage by question number
+  Object.values(part6Passages).forEach(questions => {
+    questions.sort((a, b) => (a.questionNumber || 0) - (b.questionNumber || 0));
   });
 
   const getStatusIcon = (status: string) => {
@@ -163,7 +199,14 @@ export default function QuestionsPage() {
       .map((option, index) => `${String.fromCharCode(65 + index)}. ${option}`)
       .join('\n');
 
-    const practiceText = `${question.questionText}\n\n${optionsText}`;
+    let practiceText = `**Q${question.questionNumber || ''}: ${question.questionText}**\n`;
+    practiceText += `${optionsText}\n`;
+
+    // Add 10 empty lines before answer
+    practiceText += '\n\n\n\n\n\n\n\n\n\n\n';
+
+    // Add answer line
+    practiceText += `정답 ${question.questionNumber || ''}) ${String.fromCharCode(65 + question.correctAnswerIndex)}`;
 
     const success = await copyToClipboard(practiceText);
 
@@ -186,7 +229,11 @@ export default function QuestionsPage() {
     const correctAnswer = `${String.fromCharCode(65 + question.correctAnswerIndex)}. ${question.options[question.correctAnswerIndex]}`;
     const tagsText = question.tags && question.tags.length > 0 ? question.tags.join(', ') : 'No tags';
 
-    const explanationText = `${question.questionText}\n\n${optionsText}\n\n✅ Correct Answer: ${correctAnswer}\n\n📝 Explanation: ${question.explanation}\n\n🏷️ Tags: ${tagsText}`;
+    let explanationText = `**Q${question.questionNumber || ''}: ${question.questionText}**\n`;
+    explanationText += `${optionsText}\n\n`;
+    explanationText += `✅ Correct Answer: ${correctAnswer}\n`;
+    explanationText += `📝 Explanation: ${question.explanation}\n`;
+    explanationText += `🏷️ Tags: ${tagsText}`;
 
     const success = await copyToClipboard(explanationText);
 
@@ -195,6 +242,75 @@ export default function QuestionsPage() {
     } else {
       // Show the text in a modal for manual copying
       setCopyTitle('Copy Explanation Mode - Manual Copy');
+      setCopyText(explanationText);
+      setCopyDialogOpen(true);
+      toast.error('❌ Please copy the text manually from the dialog.');
+    }
+  };
+
+  // Part 6 Passage Copy Functions
+  const copyPassagePracticeMode = async (passageQuestions: Question[]) => {
+    if (passageQuestions.length === 0) return;
+
+    const firstQuestion = passageQuestions[0];
+    const passageText = firstQuestion.passageText || '';
+
+    let practiceText = `📄 Passage ${firstQuestion.passageNumber}: ${firstQuestion.passageTitle}\n`;
+    practiceText += `Type: ${firstQuestion.documentType}\n\n`;
+    practiceText += `${passageText}\n\n`;
+    practiceText += `Questions:\n\n`;
+
+    passageQuestions.forEach((q, idx) => {
+      const optionsText = q.options
+        .map((option, optIndex) => `${String.fromCharCode(65 + optIndex)}. ${option}`)
+        .join('\n');
+
+      practiceText += `${idx + 1}. Q${q.questionNumber}: ${q.questionText}\n${optionsText}\n\n`;
+    });
+
+    const success = await copyToClipboard(practiceText);
+
+    if (success) {
+      toast.success(`✅ Passage ${firstQuestion.passageNumber} copied in practice mode!`);
+    } else {
+      setCopyTitle(`Copy Passage ${firstQuestion.passageNumber} - Practice Mode`);
+      setCopyText(practiceText);
+      setCopyDialogOpen(true);
+      toast.error('❌ Please copy the text manually from the dialog.');
+    }
+  };
+
+  const copyPassageExplanationMode = async (passageQuestions: Question[]) => {
+    if (passageQuestions.length === 0) return;
+
+    const firstQuestion = passageQuestions[0];
+    const passageText = firstQuestion.passageText || '';
+
+    let explanationText = `📄 Passage ${firstQuestion.passageNumber}: ${firstQuestion.passageTitle}\n`;
+    explanationText += `Type: ${firstQuestion.documentType}\n\n`;
+    explanationText += `${passageText}\n\n`;
+    explanationText += `Questions & Answers:\n\n`;
+
+    passageQuestions.forEach((q, idx) => {
+      const optionsText = q.options
+        .map((option, optIndex) => `${String.fromCharCode(65 + optIndex)}. ${option}`)
+        .join('\n');
+
+      const correctAnswer = `${String.fromCharCode(65 + q.correctAnswerIndex)}. ${q.options[q.correctAnswerIndex]}`;
+
+      explanationText += `${idx + 1}. Q${q.questionNumber}: ${q.questionText}\n`;
+      explanationText += `${optionsText}\n`;
+      explanationText += `✅ Correct Answer: ${correctAnswer}\n`;
+      explanationText += `📝 Explanation: ${q.explanation}\n`;
+      explanationText += `🏷️ Type: ${q.questionType}\n\n`;
+    });
+
+    const success = await copyToClipboard(explanationText);
+
+    if (success) {
+      toast.success(`✅ Passage ${firstQuestion.passageNumber} copied with explanations!`);
+    } else {
+      setCopyTitle(`Copy Passage ${firstQuestion.passageNumber} - Explanation Mode`);
       setCopyText(explanationText);
       setCopyDialogOpen(true);
       toast.error('❌ Please copy the text manually from the dialog.');
@@ -224,6 +340,30 @@ export default function QuestionsPage() {
     return filteredQuestions.filter(q => selectedQuestions.has(q.id));
   };
 
+  // Part 6 Passage selection helper functions
+  const handleSelectPassage = (passageId: string, checked: boolean) => {
+    const newSelection = new Set(selectedPassages);
+    if (checked) {
+      newSelection.add(passageId);
+    } else {
+      newSelection.delete(passageId);
+    }
+    setSelectedPassages(newSelection);
+  };
+
+  const handleSelectAllPassages = () => {
+    const allPassageIds = Object.keys(part6Passages);
+    setSelectedPassages(new Set(allPassageIds));
+  };
+
+  const handleClearPassageSelection = () => {
+    setSelectedPassages(new Set());
+  };
+
+  const getSelectedPassages = () => {
+    return Object.entries(part6Passages).filter(([passageId]) => selectedPassages.has(passageId));
+  };
+
   // Bulk copy functions
   const bulkCopyPracticeMode = async () => {
     const selectedQs = getSelectedQuestions();
@@ -232,13 +372,30 @@ export default function QuestionsPage() {
       return;
     }
 
-    const allText = selectedQs.map((question, index) => {
+    let allText = '';
+
+    selectedQs.forEach((question, index) => {
       const optionsText = question.options
         .map((option, optIndex) => `${String.fromCharCode(65 + optIndex)}. ${option}`)
         .join('\n');
 
-      return `Question ${index + 1}:\n${question.questionText}\n\n${optionsText}\n\n---\n`;
-    }).join('\n');
+      allText += `**Q${question.questionNumber || index + 1}: ${question.questionText}**\n`;
+      allText += `${optionsText}\n`;
+
+      // Add 2 empty lines between questions (except after last question)
+      if (index < selectedQs.length - 1) {
+        allText += '\n\n\n';
+      }
+    });
+
+    // Add 10 empty lines before the answer line
+    allText += '\n\n\n\n\n\n\n\n\n\n\n';
+
+    // Add answer line for all questions
+    const answerLine = '정답 ' + selectedQs
+      .map((q) => `${q.questionNumber || ''}) ${String.fromCharCode(65 + q.correctAnswerIndex)}`)
+      .join('   ');
+    allText += answerLine;
 
     const success = await copyToClipboard(allText);
 
@@ -259,7 +416,9 @@ export default function QuestionsPage() {
       return;
     }
 
-    const allText = selectedQs.map((question, index) => {
+    let allText = '';
+
+    selectedQs.forEach((question, index) => {
       const optionsText = question.options
         .map((option, optIndex) => `${String.fromCharCode(65 + optIndex)}. ${option}`)
         .join('\n');
@@ -267,8 +426,17 @@ export default function QuestionsPage() {
       const correctAnswer = `${String.fromCharCode(65 + question.correctAnswerIndex)}. ${question.options[question.correctAnswerIndex]}`;
       const tagsText = question.tags && question.tags.length > 0 ? question.tags.join(', ') : 'No tags';
 
-      return `Question ${index + 1}:\n${question.questionText}\n\n${optionsText}\n\n✅ Correct Answer: ${correctAnswer}\n\n📝 Explanation: ${question.explanation}\n\n🏷️ Tags: ${tagsText}\n\n---\n`;
-    }).join('\n');
+      allText += `**Q${question.questionNumber || index + 1}: ${question.questionText}**\n`;
+      allText += `${optionsText}\n\n`;
+      allText += `✅ Correct Answer: ${correctAnswer}\n`;
+      allText += `📝 Explanation: ${question.explanation}\n`;
+      allText += `🏷️ Tags: ${tagsText}\n`;
+
+      // Add 2 empty lines between questions (except after last question)
+      if (index < selectedQs.length - 1) {
+        allText += '\n\n\n';
+      }
+    });
 
     const success = await copyToClipboard(allText);
 
@@ -276,6 +444,117 @@ export default function QuestionsPage() {
       toast.success(`✅ ${selectedQs.length} questions copied with explanations!`);
     } else {
       setCopyTitle(`Copy ${selectedQs.length} Questions - Explanation Mode`);
+      setCopyText(allText);
+      setCopyDialogOpen(true);
+      toast.error('❌ Please copy the text manually from the dialog.');
+    }
+  };
+
+  // Part 6 Bulk Copy Functions - Question Mode
+  const bulkCopyPassagesQuestionMode = async () => {
+    const selectedPassageEntries = getSelectedPassages();
+    if (selectedPassageEntries.length === 0) {
+      toast.error('No passages selected');
+      return;
+    }
+
+    const allText = selectedPassageEntries.map(([passageId, passageQuestions]) => {
+      const firstQuestion = passageQuestions[0];
+      const passageText = firstQuestion.passageText || '';
+
+      // Build passage text
+      let text = `${passageText}\n\n`;
+
+      // Add all 4 questions with question text and options
+      passageQuestions.forEach((q, index) => {
+        text += `**Q${q.questionNumber}: ${q.questionText}**\n`;
+        const optionsText = q.options
+          .map((option, optIndex) => `${String.fromCharCode(65 + optIndex)}. ${option}`)
+          .join('\n');
+        text += `${optionsText}\n`;
+
+        // Add 2 empty lines between questions (except after last question)
+        if (index < passageQuestions.length - 1) {
+          text += `\n\n\n`;
+        }
+      });
+
+      // Add 10 empty lines before the answer line
+      text += '\n\n\n\n\n\n\n\n\n\n\n';
+
+      // Add answer line: 정답 131) A   132) B  133) A   134) D
+      const answerLine = '정답 ' + passageQuestions
+        .map((q) => `${q.questionNumber}) ${String.fromCharCode(65 + q.correctAnswerIndex)}`)
+        .join('   ');
+      text += `${answerLine}\n\n---\n\n`;
+
+      return text;
+    }).join('\n');
+
+    const success = await copyToClipboard(allText);
+
+    if (success) {
+      toast.success(`✅ ${selectedPassageEntries.length} passages copied in Question Mode!`);
+    } else {
+      setCopyTitle(`Copy ${selectedPassageEntries.length} Passages - Question Mode`);
+      setCopyText(allText);
+      setCopyDialogOpen(true);
+      toast.error('❌ Please copy the text manually from the dialog.');
+    }
+  };
+
+  // Part 6 Bulk Copy Functions - Explanation Mode
+  const bulkCopyPassagesExplanationMode = async () => {
+    const selectedPassageEntries = getSelectedPassages();
+    if (selectedPassageEntries.length === 0) {
+      toast.error('No passages selected');
+      return;
+    }
+
+    const allText = selectedPassageEntries.map(([passageId, passageQuestions]) => {
+      const firstQuestion = passageQuestions[0];
+      const passageText = firstQuestion.passageText || '';
+      const passageTextKorean = firstQuestion.passageTextKorean || '';
+
+      // Build passage text
+      let text = `${passageText}\n\n`;
+
+      // Add Korean translation if available
+      if (passageTextKorean) {
+        text += `${passageTextKorean}\n\n`;
+      }
+
+      // Add all questions with explanations
+      passageQuestions.forEach((q, index) => {
+        text += `**Q${q.questionNumber}: ${q.questionText}**\n`;
+        const optionsText = q.options
+          .map((option, optIndex) => `${String.fromCharCode(65 + optIndex)}. ${option}`)
+          .join('\n');
+
+        const correctAnswer = `${String.fromCharCode(65 + q.correctAnswerIndex)}. ${q.options[q.correctAnswerIndex]}`;
+        const tagsText = q.tags && q.tags.length > 0 ? q.tags.join(', ') : 'No tags';
+
+        text += `${optionsText}\n\n`;
+        text += `✅ Correct Answer: ${correctAnswer}\n`;
+        text += `📝 Explanation: ${q.explanation}\n`;
+        text += `🏷️ Tags: ${tagsText}\n`;
+
+        // Add 2 empty lines between questions (except after last question)
+        if (index < passageQuestions.length - 1) {
+          text += `\n\n\n`;
+        }
+      });
+
+      text += `\n---\n\n`;
+      return text;
+    }).join('\n');
+
+    const success = await copyToClipboard(allText);
+
+    if (success) {
+      toast.success(`✅ ${selectedPassageEntries.length} passages copied with Explanations!`);
+    } else {
+      setCopyTitle(`Copy ${selectedPassageEntries.length} Passages - Explanation Mode`);
       setCopyText(allText);
       setCopyDialogOpen(true);
       toast.error('❌ Please copy the text manually from the dialog.');
@@ -493,7 +772,219 @@ export default function QuestionsPage() {
             </CardContent>
           </Card>
         ) : (
-          filteredQuestions.map((question) => (
+          <>
+            {/* Part 6 Bulk Selection Controls */}
+            {Object.keys(part6Passages).length > 0 && (
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={selectedPassages.size === Object.keys(part6Passages).length && Object.keys(part6Passages).length > 0}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              handleSelectAllPassages();
+                            } else {
+                              handleClearPassageSelection();
+                            }
+                          }}
+                        />
+                        <span className="text-sm font-medium">
+                          {selectedPassages.size === 0
+                            ? 'Select All Part 6 Passages'
+                            : `${selectedPassages.size} of ${Object.keys(part6Passages).length} passages selected`
+                          }
+                        </span>
+                      </div>
+
+                      {selectedPassages.size > 0 && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleClearPassageSelection}
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Clear Selection
+                        </Button>
+                      )}
+                    </div>
+
+                    {selectedPassages.size > 0 && (
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={bulkCopyPassagesQuestionMode}
+                        >
+                          <Copy className="h-4 w-4 mr-1" />
+                          Question Mode ({selectedPassages.size})
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={bulkCopyPassagesExplanationMode}
+                        >
+                          <FileText className="h-4 w-4 mr-1" />
+                          Explanation Mode ({selectedPassages.size})
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Part 6 Passages - Grouped by Passage */}
+            {Object.entries(part6Passages).map(([passageId, passageQuestions]) => {
+              const firstQuestion = passageQuestions[0];
+              const isSelected = selectedPassages.has(passageId);
+              return (
+                <Card key={passageId} className={`hover:shadow-md transition-shadow border-2 ${isSelected ? 'border-blue-500 ring-2 ring-blue-300 bg-blue-50' : 'border-purple-200'}`}>
+                  <CardHeader className={isSelected ? 'bg-blue-100' : 'bg-purple-50'}>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3 flex-1">
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={(checked) => handleSelectPassage(passageId, !!checked)}
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            {getStatusIcon(firstQuestion.status)}
+                            <Badge variant="secondary" className={getStatusColor(firstQuestion.status)}>
+                              {firstQuestion.status}
+                            </Badge>
+                            <Badge variant="default" className="bg-purple-600">
+                              PART 6 PASSAGE
+                            </Badge>
+                            <Badge variant="outline">
+                              Level {firstQuestion.difficultyLevel}
+                            </Badge>
+                            <Badge variant="outline">
+                              {firstQuestion.mode}
+                            </Badge>
+                            <Badge variant="outline" className="bg-blue-50">
+                              {firstQuestion.documentType}
+                            </Badge>
+                          </div>
+                          <CardTitle className="text-lg font-bold text-purple-900">
+                            📄 Passage {firstQuestion.passageNumber}: {firstQuestion.passageTitle}
+                          </CardTitle>
+                          <CardDescription className="mt-1">
+                            {passageId} | {passageQuestions.length} Questions (Q{passageQuestions[0].questionNumber}-Q{passageQuestions[passageQuestions.length - 1].questionNumber})
+                          </CardDescription>
+                        </div>
+                      </div>
+                      <div className="text-right text-sm text-gray-500">
+                        <div className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          {firstQuestion.createdBy}
+                        </div>
+                        <div className="flex items-center gap-1 mt-1">
+                          <Calendar className="h-3 w-3" />
+                          {firstQuestion.createdAt ?
+                            new Date(firstQuestion.createdAt).toLocaleDateString() :
+                            'Unknown date'
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    {/* Passage Text */}
+                    <div className="mb-6 p-4 bg-gray-50 rounded-lg border-2 border-gray-200">
+                      <h4 className="text-sm font-semibold text-gray-700 mb-2">📖 Passage Text:</h4>
+                      {firstQuestion.passageText ? (
+                        <p className="text-sm text-gray-800 whitespace-pre-wrap leading-relaxed">
+                          {firstQuestion.passageText}
+                        </p>
+                      ) : (
+                        <div className="text-sm text-red-600 bg-red-50 p-3 rounded border border-red-200">
+                          ⚠️ Passage text is missing!
+                          <div className="mt-2 text-xs">
+                            <strong>Debug Info:</strong>
+                            <br />Passage ID: {passageId}
+                            <br />Passage Number: {firstQuestion.passageNumber}
+                            <br />Question Count: {passageQuestions.length}
+                            <br />First Question ID: {firstQuestion.id}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Questions */}
+                    <div className="space-y-4">
+                      <h4 className="text-sm font-semibold text-gray-700">❓ Questions:</h4>
+                      {passageQuestions.map((question, qIdx) => (
+                        <div key={question.id} className="p-4 bg-white rounded-lg border border-gray-300">
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="font-semibold text-purple-700">Q{question.questionNumber}:</span>
+                            <Badge variant="outline" className="text-xs">
+                              {question.questionType}
+                            </Badge>
+                          </div>
+                          <p className="text-sm mb-3">{question.questionText}</p>
+
+                          {/* Options */}
+                          <div className="grid gap-1 mb-3">
+                            {question.options.map((option, optIdx) => (
+                              <div
+                                key={optIdx}
+                                className={`text-sm p-2 rounded ${
+                                  optIdx === question.correctAnswerIndex
+                                    ? 'bg-green-50 border border-green-300 font-medium text-green-800'
+                                    : 'bg-gray-50 border border-gray-200'
+                                }`}
+                              >
+                                {String.fromCharCode(65 + optIdx)}. {option}
+                                {optIdx === question.correctAnswerIndex && (
+                                  <span className="ml-2 text-green-600">✓ Correct</span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Explanation */}
+                          <div className="mt-2">
+                            <p className="text-xs font-medium text-gray-600 mb-1">📝 Explanation:</p>
+                            <p className="text-xs text-gray-700 bg-blue-50 p-2 rounded border border-blue-200">
+                              {question.explanation}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Copy Buttons for Passage */}
+                    <div className="border-t pt-4 mt-4">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => copyPassagePracticeMode(passageQuestions)}
+                          className="flex items-center gap-1"
+                        >
+                          <Copy className="h-4 w-4" />
+                          Copy Passage - Practice Mode
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => copyPassageExplanationMode(passageQuestions)}
+                          className="flex items-center gap-1"
+                        >
+                          <FileText className="h-4 w-4" />
+                          Copy Passage - Explanation Mode
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+
+            {/* Part 5 Questions - Individual Cards */}
+            {part5Questions.map((question) => (
             <Card key={question.id} className={`hover:shadow-md transition-shadow ${selectedQuestions.has(question.id) ? 'ring-2 ring-blue-500 bg-blue-50' : ''}`}>
               <CardHeader>
                 <div className="flex items-start justify-between">
@@ -658,7 +1149,8 @@ export default function QuestionsPage() {
                 </div>
               </CardContent>
             </Card>
-          ))
+          ))}
+          </>
         )}
       </div>
 

@@ -1,4 +1,4 @@
-rules_version = '2';
+  rules_version = '2';
   service cloud.firestore {
     match /databases/{database}/documents {
       // Helper functions for security
@@ -78,6 +78,18 @@ rules_version = '2';
                         resource.data.mode == 'practice';
       }
 
+      // Part 6 Exam Questions Collection (allow public read for Flutter app)
+      match /part6examQuestions/{questionId} {
+        allow read: if true; // Allow public read for Flutter app
+        allow write: if isAdmin();
+      }
+
+      // Part 6 Practice Questions Collection (allow public read for Flutter app)
+      match /part6practiceQuestions/{questionId} {
+        allow read: if true; // Allow public read for Flutter app
+        allow write: if isAdmin();
+      }
+
       // Exam Sets Collection
       match /examSets/{setId} {
         allow read: if isAuthenticated();
@@ -137,6 +149,25 @@ rules_version = '2';
                         resource.data.examInfo is map;
       }
 
+      // Part6 Practice Metadata - Summary (allow public read for Flutter app)
+      match /metadata/part6_practice {
+        allow read: if true; // Allow public read for Flutter app
+        allow write: if isAdmin() && isValidMetadata(resource.data);
+      }
+
+      // Part6 Practice Metadata - Daily dates (allow public read for Flutter app)
+      match /metadata/part6_practice/daily/{date} {
+        allow read: if true; // Allow public read for Flutter app
+        allow write: if isAdmin() &&
+                        isValidMetadata(resource.data) &&
+                        resource.data.keys().hasAll([
+                          'date', 'totalQuestions', 'questionIds'
+                        ]) &&
+                        resource.data.date is string &&
+                        resource.data.totalQuestions is number &&
+                        resource.data.questionIds is list;
+      }
+
       // Batch Operations Metadata
       match /metadata/batchOperations/{batchId} {
         allow read: if isAuthenticated();
@@ -183,10 +214,34 @@ rules_version = '2';
         allow update, delete: if false; // Logs are immutable
       }
 
-      // User specific data (for future expansion)
+      // User specific data - UPDATED for anonymous users
       match /users/{userId} {
-        allow read, write: if isAuthenticated() &&
-                              (request.auth.uid == userId || isAdmin());
+        // Allow read/write for authenticated users or anonymous users with valid ID format
+        allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin()) ||
+                       isValidAnonymousUserId(userId);
+        allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin()) ||
+                        isValidAnonymousUserId(userId);
+
+        // Subcollections - allow authenticated users AND anonymous access
+        match /wrongAnswers/{wrongAnswerId} {
+          allow read, write: if (isAuthenticated() && request.auth.uid == userId) ||
+                                isValidAnonymousUserId(userId);
+        }
+
+        match /learningSessions/{sessionId} {
+          allow read, write: if (isAuthenticated() && request.auth.uid == userId) ||
+                                isValidAnonymousUserId(userId);
+        }
+
+        match /examResults/{resultId} {
+          allow read, write: if (isAuthenticated() && request.auth.uid == userId) ||
+                                isValidAnonymousUserId(userId);
+        }
+
+        match /bookmarks/{bookmarkId} {
+          allow read, write: if (isAuthenticated() && request.auth.uid == userId) ||
+                                isValidAnonymousUserId(userId);
+        }
       }
 
       // Settings collection (admin only)
@@ -204,8 +259,9 @@ rules_version = '2';
       // User Answers Collection - UPDATED for anonymous analytics
       match /userAnswers/{answerId} {
         allow read: if true; // Allow public read for analytics
-        allow create: if (isAuthenticated() && request.auth.uid == resource.data.userId) ||
-                         (isValidAnonymousUserId(resource.data.userId) && isValidUserAnswer(resource.data));
+        allow create: if (isAuthenticated() && request.auth.uid == request.resource.data.userId) ||
+                         (isValidAnonymousUserId(request.resource.data.userId) &&
+  isValidUserAnswer(request.resource.data));
         allow update, delete: if isAdmin(); // Only admin can modify/delete answers
       }
 

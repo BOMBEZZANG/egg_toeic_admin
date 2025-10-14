@@ -29,14 +29,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tag, TAG_CATEGORIES, TAG_COLORS, TagFormData } from '@/types/tag';
+import { Tag, TAG_CATEGORIES, TAG_COLORS } from '@/types/tag';
 
 const tagFormSchema = z.object({
   name: z.string().min(1, 'Name is required').max(50, 'Name must be 50 characters or less'),
   description: z.string().optional(),
   color: z.string().optional(),
-  category: z.enum(['grammar', 'vocabulary', 'skill', 'difficulty', 'general']),
+  category: z.enum(['grammar', 'vocabulary', 'difficulty', 'general', 'skill']),
 });
+
+type TagFormData = z.infer<typeof tagFormSchema>;
 
 interface TagFormDialogProps {
   open: boolean;
@@ -127,7 +129,7 @@ export function TagFormDialog({ open, onOpenChange, tag, onSubmit }: TagFormDial
                     </FormControl>
                     <SelectContent>
                       {TAG_CATEGORIES.map((category) => (
-                        <SelectItem key={category.value} value={category.value}>
+                        <SelectItem key={category.value} value={category.value || ''}>
                           {category.label}
                         </SelectItem>
                       ))}

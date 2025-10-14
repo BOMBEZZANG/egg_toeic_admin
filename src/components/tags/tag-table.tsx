@@ -61,13 +61,15 @@ export function TagTable({ onCreateTag, onEditTag, onDeleteTag }: TagTableProps)
       header: 'Category',
       cell: ({ getValue }) => {
         const category = getValue();
-        const categoryColors: Record<Tag['category'], string> = {
+        const categoryColors: Record<NonNullable<Tag['category']>, string> = {
           grammar: 'bg-blue-100 text-blue-800',
           vocabulary: 'bg-green-100 text-green-800',
           skill: 'bg-purple-100 text-purple-800',
           difficulty: 'bg-orange-100 text-orange-800',
           general: 'bg-gray-100 text-gray-800',
         };
+
+        if (!category) return null;
 
         return (
           <Badge className={categoryColors[category]} variant="secondary">
